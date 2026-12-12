@@ -765,7 +765,7 @@
   let employees = JSON.parse(localStorage.getItem('sfbd_cache_employees') || '[]');
   let transactionHistoryCloud = JSON.parse(localStorage.getItem('sfbd_cache_tx') || '[]');
   let completedRenewals = JSON.parse(localStorage.getItem('sfbd_cache_renewals') || '[]');
-  let customCompanies = JSON.parse(localStorage.getItem('sfbd_cache_companies') || '["GENERAL CONTRACTING & TRADING"]');
+  let customCompanies = JSON.parse(localStorage.getItem('sfbd_cache_companies') || '[]');
 
   let isManagerLoggedIn = sessionStorage.getItem('sfbd_mgr_auth') === 'true';
   let mgrSubTab = 'spam';
@@ -780,6 +780,29 @@
   let activeLicenseExpiryDate = null;
   let countdownTimerInterval = null;
   let isSyncing = false;
+
+  // Helper: Case-insensitive company lookup / registration without mutating original casing
+  function registerCompanyName(rawName) {
+    const clean = String(rawName || '').trim();
+    if (!clean) return '';
+    const existing = customCompanies.find(c => String(c).trim().toLowerCase() === clean.toLowerCase());
+    if (existing) return existing;
+    customCompanies.push(clean);
+    return clean;
+  }
+
+  function findMatchingSelectOptionValue(selectEl, targetName) {
+    if (!selectEl || !targetName) return '';
+    const norm = String(targetName).trim().toLowerCase();
+    for (let i = 0; i < selectEl.options.length; i++) {
+      const optVal = selectEl.options[i].value;
+      if (optVal === '__ADD_NEW__') continue;
+      if (String(optVal).trim().toLowerCase() === norm) {
+        return optVal;
+      }
+    }
+    return '';
+  }
 
   function showToast(msg, icon = "✅") {
     const toast = document.getElementById('silentToast');
@@ -1027,11 +1050,11 @@ Each object must follow this exact schema:
   }
 
   function performSponsorComparison(targetCompany, pdfStaffList) {
-    const normTarget = targetCompany.trim().toUpperCase();
+    const normTarget = targetCompany.trim().toLowerCase();
     const pdfQidMap = new Map();
     pdfStaffList.forEach(item => pdfQidMap.set(String(item.qid).trim(), item));
 
-    const companyDbStaff = employees.filter(e => String(e.company || '').trim().toUpperCase() === normTarget);
+    const companyDbStaff = employees.filter(e => String(e.company || '').trim().toLowerCase() === normTarget);
     const dbQidMap = new Map();
     employees.forEach(e => dbQidMap.set(String(e.qid).trim(), e));
 
@@ -1048,7 +1071,7 @@ Each object must follow this exact schema:
           dbEmp: existingDbEmp,
           pdfEmp: pdfEmp,
           expiryChanged: (pdfEmp.rpExDate && existingDbEmp.rpExDate !== pdfEmp.rpExDate),
-          companyMismatch: (String(existingDbEmp.company || '').trim().toUpperCase() !== normTarget)
+          companyMismatch: (String(existingDbEmp.company || '').trim().toLowerCase() !== normTarget)
         });
       }
     });
@@ -1761,6 +1784,7 @@ Each object must follow this exact schema:
           const rStatus = item.renewStatus ? String(item.renewStatus).trim() : '';
           return {
             ...item,
+            company: item.company ? String(item.company).trim() : '',
             dob: item.dob ? String(item.dob).trim() : '',
             rpIssueDate: item.rpIssueDate ? String(item.rpIssueDate).trim() : '',
             rpExDate: item.rpExDate ? String(item.rpExDate).trim() : '',
@@ -1795,29 +1819,59 @@ Each object must follow this exact schema:
 
   function updateCompanyListFromData() {
     employees.forEach(e => {
-      if (e.company && !customCompanies.includes(String(e.company).trim())) {
-        customCompanies.push(String(e.company).trim());
+      if (e.company && String(e.company).trim() !== '') {
+        registerCompanyName(e.company);
       }
     });
+    saveCacheToLocal();
     populateCompanyDropdowns();
   }
 
   function populateCompanyDropdowns(selectedValModal = '', selectedValAdd = '') {
-    const optionsHtml = customCompanies.map(c => `<option value="${c}">${c}</option>`).join('') +
-                        `<option value="__ADD_NEW__" class="text-yellow-400 font-bold">➕ Add New Company...</option>`;
+    const listToRender = [...customCompanies];
+    if (selectedValModal && !listToRender.some(c => String(c).trim().toLowerCase() === String(selectedValModal).trim().toLowerCase())) {
+      listToRender.unshift(String(selectedValModal).trim());
+    }
+    if (selectedValAdd && !listToRender.some(c => String(c).trim().toLowerCase() === String(selectedValAdd).trim().toLowerCase())) {
+      listToRender.unshift(String(selectedValAdd).trim());
+    }
+
+    const baseOptions = listToRender.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+    const addNewOpt = `<option value="__ADD_NEW__" class="text-yellow-400 font-bold">➕ Add New Company...</option>`;
+
     const modalSelect = document.getElementById('m-input-company');
     const addSelect = document.getElementById('add-company');
     const mgrSelect = document.getElementById('mgr-company-select');
     const prevMgrVal = mgrSelect ? mgrSelect.value : '';
 
-    if (modalSelect) modalSelect.innerHTML = optionsHtml;
-    if (addSelect) addSelect.innerHTML = optionsHtml;
-    if (mgrSelect) {
-      mgrSelect.innerHTML = optionsHtml;
-      if (prevMgrVal && customCompanies.includes(prevMgrVal)) mgrSelect.value = prevMgrVal;
+    if (modalSelect) {
+      const emptyOpt = !selectedValModal ? `<option value="">-- Select Company --</option>` : '';
+      modalSelect.innerHTML = emptyOpt + baseOptions + addNewOpt;
+      if (selectedValModal) {
+        const matchedVal = findMatchingSelectOptionValue(modalSelect, selectedValModal);
+        if (matchedVal) modalSelect.value = matchedVal;
+      } else {
+        modalSelect.value = '';
+      }
     }
-    if (selectedValModal && modalSelect) modalSelect.value = selectedValModal;
-    if (selectedValAdd && addSelect) addSelect.value = selectedValAdd;
+
+    if (addSelect) {
+      const emptyAddOpt = `<option value="">-- Select Company --</option>`;
+      addSelect.innerHTML = emptyAddOpt + baseOptions + addNewOpt;
+      if (selectedValAdd) {
+        const matchedAddVal = findMatchingSelectOptionValue(addSelect, selectedValAdd);
+        if (matchedAddVal) addSelect.value = matchedAddVal;
+      }
+    }
+
+    if (mgrSelect) {
+      const emptyMgrOpt = `<option value="">-- Select Target Company --</option>`;
+      mgrSelect.innerHTML = emptyMgrOpt + baseOptions + addNewOpt;
+      if (prevMgrVal && prevMgrVal !== '__ADD_NEW__') {
+        const matchedMgrVal = findMatchingSelectOptionValue(mgrSelect, prevMgrVal);
+        if (matchedMgrVal) mgrSelect.value = matchedMgrVal;
+      }
+    }
   }
 
   function handleCompanyDropdownChange(selectElement) {
@@ -1843,22 +1897,29 @@ Each object must follow this exact schema:
   }
 
   function promptAddNewCompany(selectId) {
+    const selectEl = document.getElementById(selectId);
+    const prevValue = selectEl ? selectEl.value : '';
     const pass = prompt("Enter Password to Add New Company:");
     if (pass === "SFBD" || pass === MANAGER_PASSWORD) {
       const newComp = prompt("Enter New Company Name:");
       if (newComp && newComp.trim() !== '') {
-        const compName = newComp.trim().toUpperCase();
-        if (!customCompanies.includes(compName)) customCompanies.push(compName);
+        const registeredName = registerCompanyName(newComp.trim());
         saveCacheToLocal();
-        populateCompanyDropdowns();
-        document.getElementById(selectId).value = compName;
-        showToast(`Company "${compName}" added`, "🏢");
-      } else {
-        document.getElementById(selectId).selectedIndex = 0;
+        populateCompanyDropdowns(
+          selectId === 'm-input-company' ? registeredName : '',
+          selectId === 'add-company' ? registeredName : ''
+        );
+        const matchedVal = findMatchingSelectOptionValue(selectEl, registeredName);
+        if (matchedVal) selectEl.value = matchedVal;
+        showToast(`Company "${registeredName}" added`, "🏢");
+      } else if (selectEl) {
+        selectEl.value = (prevValue && prevValue !== '__ADD_NEW__') ? prevValue : '';
       }
     } else {
-      alert("Wrong Password!");
-      document.getElementById(selectId).selectedIndex = 0;
+      if (pass !== null) alert("Wrong Password!");
+      if (selectEl) {
+        selectEl.value = (prevValue && prevValue !== '__ADD_NEW__') ? prevValue : '';
+      }
     }
   }
 
@@ -2206,7 +2267,7 @@ Each object must follow this exact schema:
   function renderCompanyList() {
     const companies = ['ALL', ...new Set(employees.map(e => e.company || 'Unassigned'))];
     document.getElementById('companyTabsContainer').innerHTML = companies.map(c => `
-      <button onclick="selectedCompanyFilter='${c}';renderCompanyList()" class="px-3 py-1.5 rounded-lg text-xs font-bold border whitespace-nowrap transition ${selectedCompanyFilter === c ? 'bg-gold-500 text-dark-950 border-gold-400' : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-gold-500/40'}">${c}</button>
+      <button onclick="selectedCompanyFilter='${c.replace(/'/g, "\\'")}';renderCompanyList()" class="px-3 py-1.5 rounded-lg text-xs font-bold border whitespace-nowrap transition ${selectedCompanyFilter === c ? 'bg-gold-500 text-dark-950 border-gold-400' : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-gold-500/40'}">${c}</button>
     `).join('');
 
     const filtered = selectedCompanyFilter === 'ALL' ? employees : employees.filter(e => (e.company||'Unassigned') === selectedCompanyFilter);
@@ -2497,21 +2558,23 @@ Each object must follow this exact schema:
     if (!emp) return;
 
     activeEmployeeQid = String(qid);
+    const currentCompany = emp.company ? String(emp.company).trim() : '';
+
     document.getElementById('m-name').textContent = emp.name;
     document.getElementById('m-qid').textContent = emp.qid;
-    document.getElementById('m-company').textContent = emp.company || '-';
+    document.getElementById('m-company').textContent = currentCompany || '-';
     document.getElementById('m-status-badge').innerHTML = getStatusBadge(getDaysRemaining(emp.rpExDate));
 
     if (!isLiveRefresh) {
       document.getElementById('m-input-name').value = emp.name || '';
-      if (emp.company && !customCompanies.includes(String(emp.company).trim())) customCompanies.push(String(emp.company).trim());
-      populateCompanyDropdowns(emp.company || '');
+      if (currentCompany) registerCompanyName(currentCompany);
+      populateCompanyDropdowns(currentCompany, '');
 
       const selectEl = document.getElementById('m-input-company');
       const addBtn = document.getElementById('m-add-comp-btn');
       const unlockBtn = document.getElementById('m-unlock-company-btn');
 
-      if (emp.company && String(emp.company).trim() !== '') {
+      if (currentCompany !== '') {
         selectEl.disabled = true;
         if (addBtn) addBtn.disabled = true;
         if (unlockBtn) {
@@ -2604,8 +2667,15 @@ Each object must follow this exact schema:
     const saveBtn = document.getElementById('m-save-btn');
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "⏳ Saving..."; }
 
+    const rawCompanyInput = document.getElementById('m-input-company').value;
+    const chosenCompany = (rawCompanyInput && rawCompanyInput !== '__ADD_NEW__')
+      ? String(rawCompanyInput).trim()
+      : (emp.company ? String(emp.company).trim() : '');
+
     emp.name = document.getElementById('m-input-name').value.trim();
-    emp.company = document.getElementById('m-input-company').value.trim();
+    emp.company = chosenCompany;
+    if (chosenCompany) registerCompanyName(chosenCompany);
+
     emp.gender = document.getElementById('m-input-gender').value;
     emp.nationality = document.getElementById('m-input-nation').value.trim();
     emp.dob = document.getElementById('m-input-dob').value;
@@ -2768,11 +2838,15 @@ Each object must follow this exact schema:
     const submitBtn = document.getElementById('add-submit-btn');
     if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "⏳ Saving..."; }
 
+    const rawAddCompany = document.getElementById('add-company').value;
+    const chosenAddCompany = (rawAddCompany && rawAddCompany !== '__ADD_NEW__') ? String(rawAddCompany).trim() : '';
+    if (chosenAddCompany) registerCompanyName(chosenAddCompany);
+
     const newEmp = {
       sl: employees.length + 1,
       qid: document.getElementById('add-qid').value.trim(),
       name: document.getElementById('add-name').value.trim(),
-      company: document.getElementById('add-company').value.trim(),
+      company: chosenAddCompany,
       gender: document.getElementById('add-gender').value,
       nationality: document.getElementById('add-nation').value.trim(),
       dob: document.getElementById('add-dob').value,

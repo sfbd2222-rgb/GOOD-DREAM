@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SFBD MANAGEMENT SYSTEM</title>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- SheetJS Library for Excel Download -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          gold: {
+            50: '#fffbeb', 100: '#fef3c7', 300: '#fde047', 400: '#facc15',
+            500: '#d4af37', 600: '#ca8a04', 700: '#a16207', 800: '#854d0e', 900: '#713f12'
+          },
+          dark: { 800: '#1e293b', 900: '#0f172a', 950: '#090d16' }
+        }
+      }
+    }
+  }
+</script>
+<style>
+  @import url('https://cdn.jsdelivr.net/fontsource/css/inter@latest/index.css');
+  @import url('https://cdn.jsdelivr.net/fontsource/css/jetbrains-mono@latest/index.css');
+  body { font-family: 'Inter', sans-serif; background-color: #090d16; color: #e2e8f0; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0f172a; }
+  ::-webkit-scrollbar-thumb { background: #d4af37; border-radius: 4px; }
+  .gold-glass {
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.75) 0%, rgba(15, 23, 42, 0.9) 100%);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+  }
+</style>
+</head>
+<body class="min-h-screen pb-12">
+
+  <!-- LICENSE LOGIN GATE MODAL -->
+  <div id="licenseLoginModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/95 backdrop-blur-md hidden">
+    <div class="gold-glass rounded-2xl border border-gold-500/40 w-full max-w-lg p-6 text-xs space-y-5 shadow-2xl">
+      <div class="text-center space-y-1.5">
+        <div class="w-14 h-14 mx-auto rounded-xl bg-gradient-to-tr from-gold-700 via-gold-500 to-yellow-200 flex items-center justify-center text-dark-950 font-black text-2xl shadow-lg border border-gold-300 mb-2">
+          SFBD
+        </div>
+        <h2 class="text-base font-black text-gold-300 tracking-wider">SFBD MANAGEMENT SYSTEM</h2>
+        <p class="text-slate-400 text-xs">Choose your official subscription plan or enter license key to unlock.</p>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-center font-bold text-gold-400 text-xs tracking-wider uppercase flex items-center justify-center gap-1">
+          <span>🏷️ Official SFBD Subscription Plans</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="relative group bg-gradient-to-b from-slate-900 to-slate-950 p-4 rounded-xl border border-gold-500/30 hover:border-gold-400 transition shadow-lg text-center overflow-hidden">
+            <div class="text-[11px] uppercase font-bold tracking-wider text-slate-300">Standard Plan</div>
+            <div class="text-xs font-black text-gold-400 mt-0.5">1 YEAR ACCESS</div>
+            <div class="my-3 py-1.5 bg-gradient-to-r from-gold-950/60 via-gold-900/80 to-gold-950/60 rounded-lg border border-gold-500/40 shadow-inner">
+              <span class="text-lg font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-gold-400 mono">365 QAR</span>
+            </div>
+            <div class="text-[10px] text-emerald-400 font-semibold">✓ Full Cloud Sync</div>
+          </div>
+
+          <div class="relative group bg-gradient-to-b from-amber-950/40 via-slate-900 to-slate-950 p-4 rounded-xl border-2 border-gold-400 hover:border-yellow-300 transition shadow-xl text-center overflow-hidden">
+            <div class="absolute top-0 right-0 bg-gradient-to-r from-gold-600 to-yellow-400 text-dark-950 font-black text-[9px] px-2 py-0.5 rounded-bl-md uppercase">Best Value</div>
+            <div class="text-[11px] uppercase font-bold tracking-wider text-amber-300 mt-1">Premium Plan</div>
+            <div class="text-xs font-black text-gold-400 mt-0.5">2 YEARS ACCESS</div>
+            <div class="my-3 py-1.5 bg-gradient-to-r from-amber-500/20 via-yellow-400/30 to-amber-500/20 rounded-lg border border-yellow-400/60">
+              <span class="text-xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-300 to-yellow-400 mono">500 QAR</span>
+            </div>
+            <div class="text-[10px] text-yellow-300 font-semibold">🔥 Save Big Value</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3 pt-2 border-t border-slate-800">
+        <div>
+          <label class="text-slate-400 block mb-1">Enter License Key *</label>
+          <input type="text" id="licenseKeyBox" placeholder="e.g. SFBD-2026-8880-A92A" class="w-full bg-slate-900 border border-slate-700 rounded p-2.5 text-white mono uppercase text-center font-bold tracking-wider">
+        </div>
+        <button onclick="checkLicenseKeyServer()" class="w-full py-2.5 bg-gradient-to-r from-gold-600 to-gold-500 text-dark-950 font-bold rounded shadow uppercase tracking-wider">
+          🔐 Verify & Connect System
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-40 gold-glass border-b border-gold-600/30 px-4 py-4 shadow-2xl">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div id="headerLogoText" class="w-12 h-12 rounded-xl bg-gradient-to-tr from-gold-700 via-gold-500 to-yellow-200 flex items-center justify-center text-dark-950 font-black text-2xl shadow-lg border border-gold-300">
+          SF
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="headerCompanyName" class="text-lg md:text-xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-gold-300 via-yellow-100 to-gold-500 uppercase">
+              SFBD MANAGEMENT SYSTEM
+            </h1>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap text-xs mt-0.5">
+            <span id="syncStatus" class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-700/50">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> ☁️ Cloud Active
+            </span>
+            <span id="waStatusBadge" class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-slate-900 text-slate-400 border border-slate-700" title="Green API WhatsApp Integration Status">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> WA Checking...
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap justify-end">
+        <div id="licenseExpiryCard" class="px-3 py-1.5 rounded-xl bg-slate-900/90 border border-gold-500/40 shadow-md flex items-center gap-2 text-xs">
+          <div class="text-right">
+            <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-end gap-1">
+              <span>🔑 LICENSE VALIDITY</span>
+              <span id="licensePlanBadge" class="text-[9px] px-1 rounded bg-slate-800 text-slate-300 border border-slate-700">Checking...</span>
+            </div>
+            <div id="licenseCountdownText" class="mono font-black text-gold-300 text-xs tracking-tight">
+              Loading Date...
+            </div>
+          </div>
+        </div>
+
+        <button onclick="fetchSheetData()" class="px-3 py-2 rounded-lg bg-dark-800 hover:bg-dark-700 text-gold-400 font-semibold text-xs border border-gold-500/35 transition flex items-center gap-1">
+          🔄 Refresh Data
+        </button>
+        <button onclick="openAddEmployeeModal()" class="px-4 py-2 rounded-lg bg-gradient-to-r from-gold-600 to-gold-500 hover:from-gold-500 text-dark-950 font-bold text-xs tracking-wider uppercase transition shadow-lg">
+          ➕ Add Employee
+        </button>
+        <button onclick="logoutLicense()" class="px-2.5 py-2 rounded-lg bg-red-950 hover:bg-red-900 text-red-300 font-bold text-xs border border-red-800 transition" title="Logout License">
+          🚪
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl mx-auto px-4 mt-6">
+    
+    <!-- STATS COUNTER GRID -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+      <div onclick="setFilter('all')" class="cursor-pointer gold-glass p-3.5 rounded-xl border-l-4 border-gold-500 hover:scale-[1.01] transition">
+        <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Staff</div>
+        <div class="text-2xl font-extrabold text-gold-400 mt-1" id="stat-total">0</div>
+      </div>
+
+      <div onclick="setFilter('expired')" class="cursor-pointer gold-glass p-3.5 rounded-xl border-l-4 border-red-500 hover:scale-[1.01] transition">
+        <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Expired QID</div>
+        <div class="text-2xl font-extrabold text-red-500 mt-1" id="stat-expired">0</div>
+      </div>
+
+      <div onclick="setFilter('critical30')" class="cursor-pointer gold-glass p-3.5 rounded-xl border-l-4 border-amber-500 hover:scale-[1.01] transition">
+        <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">30 Days Left (Safe)</div>
+        <div class="text-2xl font-extrabold text-amber-400 mt-1" id="stat-critical30">0</div>
+      </div>
+
+      <div onclick="setFilter('highrisk')" class="cursor-pointer gold-glass p-3.5 rounded-xl border-l-4 border-yellow-500 hover:scale-[1.01] transition">
+        <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">High Risk (>80d Expired)</div>
+        <div class="text-2xl font-extrabold text-yellow-400 mt-1" id="stat-highrisk">0</div>
+      </div>
+
+      <div onclick="setFilter('due')" class="cursor-pointer gold-glass p-3.5 rounded-xl border-l-4 border-emerald-500 hover:scale-[1.01] transition col-span-2 md:col-span-1">
+        <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Ledger Due</div>
+        <div class="text-xl font-extrabold text-emerald-400 mt-1 mono" id="stat-due">0 QAR</div>
+      </div>
+    </div>
+
+    <!-- TABS AND SEARCH -->
+    <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 mb-6">
+      <div class="flex items-center gap-1.5 p-1 bg-dark-900 rounded-xl border border-slate-800 overflow-x-auto">
+        <button id="tab-btn-directory" onclick="switchMainTab('directory')" class="px-3 py-2 rounded-lg font-bold text-xs transition bg-gradient-to-r from-gold-600 to-gold-500 text-dark-950 shadow whitespace-nowrap">
+          📋 Staff Directory
+        </button>
+        <button id="tab-btn-coming" onclick="switchMainTab('coming')" class="px-3 py-2 rounded-lg font-bold text-xs text-slate-400 hover:text-white transition whitespace-nowrap flex items-center gap-1">
+          📅 Coming List
+          <span id="coming-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-blue-600 text-white font-bold hidden">0</span>
+        </button>
+        <button id="tab-btn-company" onclick="switchMainTab('company')" class="px-3 py-2 rounded-lg font-bold text-xs text-slate-400 hover:text-white transition whitespace-nowrap">
+          🏢 Companies
+        </button>
+        <button id="tab-btn-due" onclick="switchMainTab('due')" class="px-3 py-2 rounded-lg font-bold text-xs text-slate-400 hover:text-white transition whitespace-nowrap flex items-center gap-1">
+          💰 Due List
+          <span id="due-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-red-600 text-white font-bold hidden">0</span>
+        </button>
+        <button id="tab-btn-payhistory" onclick="switchMainTab('payhistory')" class="px-3 py-2 rounded-lg font-bold text-xs text-slate-400 hover:text-white transition whitespace-nowrap flex items-center gap-1">
+          📜 Payment History
+          <span id="payhistory-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-emerald-600 text-white font-bold hidden">0</span>
+        </button>
+        <button id="tab-btn-renewal" onclick="promptRenewalPassword()" class="px-3 py-2 rounded-lg font-bold text-xs text-yellow-400 hover:bg-yellow-500/10 transition whitespace-nowrap border border-yellow-500/30">
+          🔒 QID Renewal Review
+          <span id="renewal-badge" class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-red-600 text-white font-bold hidden">0</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 flex-1 max-w-xl">
+        <div class="relative flex-1">
+          <input type="text" id="searchInput" oninput="toggleClearSearchBtn(); renderApp()" placeholder="Search Name, QID, Phone, Company..." 
+                 class="w-full pl-9 pr-9 py-2 rounded-xl bg-dark-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-gold-500 transition">
+          <span class="absolute left-3 top-2.5 text-slate-500 text-xs">🔍</span>
+          <button id="clearSearchBtn" onclick="clearSearchBox()" class="absolute right-2.5 top-2 text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded bg-slate-800 hidden font-bold" title="Clear Search">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DIRECTORY TAB -->
+    <section id="sec-directory" class="space-y-4">
+      <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+        <span id="showing-count-text">Showing 0 employees</span>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-slate-500 text-[11px]">Filter:</span>
+          <button onclick="setFilter('all')" class="px-2 py-0.5 rounded text-[11px] font-medium bg-gold-500/20 text-gold-400 border border-gold-500/30">All</button>
+          <button onclick="setFilter('expired')" class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 text-slate-400 border border-slate-700">🔴 Expired</button>
+          <button onclick="setFilter('critical30')" class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 text-slate-400 border border-slate-700">🟨 Safe (&le;30 Days Left)</button>
+          <button onclick="setFilter('highrisk')" class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 text-slate-400 border border-slate-700">🚨 Expired >80 Days</button>
+          <button onclick="setFilter('due')" class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 text-slate-400 border border-slate-700">💰 Has Due</button>
+        </div>
+      </div>
+      <div id="employeeGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- COMING LIST TAB -->
+    <section id="sec-coming" class="hidden space-y-4">
+      <div class="gold-glass p-4 rounded-xl border border-blue-500/30">
+        <h2 class="text-base font-bold text-blue-400">📅 Upcoming & Schedule Coming Date List</h2>
+      </div>
+      <div id="comingListGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- COMPANY TAB -->
+    <section id="sec-company" class="hidden space-y-4">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 gold-glass p-4 rounded-xl border border-gold-500/30">
+        <div id="companyTabsContainer" class="flex items-center gap-2 overflow-x-auto pb-1 w-full md:w-auto"></div>
+        <button onclick="downloadCompanyExcel()" class="px-4 py-2 bg-gradient-to-r from-gold-600 to-gold-500 text-dark-950 font-bold text-xs rounded-xl shadow whitespace-nowrap flex items-center gap-1.5">
+          📊 Download Company Full Details (Excel)
+        </button>
+      </div>
+
+      <div id="companySummaryStats" class="grid grid-cols-2 gap-3">
+        <div class="gold-glass p-3.5 rounded-xl border-l-4 border-gold-400">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Company Total Staff</div>
+          <div class="text-xl font-bold text-gold-300 mt-1" id="comp-stat-total">0</div>
+        </div>
+        <div class="gold-glass p-3.5 rounded-xl border-l-4 border-red-500">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">Company Expired QID</div>
+          <div class="text-xl font-bold text-red-400 mt-1" id="comp-stat-expired">0</div>
+        </div>
+      </div>
+
+      <div id="companyGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- DUE LIST TAB -->
+    <section id="sec-due" class="hidden space-y-4">
+      <div class="gold-glass p-4 rounded-xl border border-red-500/30 flex justify-between items-center">
+        <div>
+          <h2 class="text-base font-bold text-red-400">💰 Due Collection List (Highest Due First)</h2>
+          <p class="text-xs text-slate-400">Staff members with outstanding balances are sorted automatically with highest due on top.</p>
+        </div>
+      </div>
+      <div id="dueListGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- PAYMENT HISTORY TAB -->
+    <section id="sec-payhistory" class="hidden space-y-4">
+      <div class="gold-glass p-4 rounded-xl border border-emerald-500/30 flex justify-between items-center">
+        <div>
+          <h2 class="text-base font-bold text-emerald-400">📜 All Payment Transaction History</h2>
+          <p class="text-xs text-slate-400">Live payment log synced directly from the cloud database.</p>
+        </div>
+      </div>
+      <div id="payHistoryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- RENEWAL REVIEW TAB -->
+    <section id="sec-renewal" class="hidden space-y-4">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 gold-glass p-4 rounded-xl border border-yellow-500/30">
+        <div>
+          <h2 class="text-base font-bold text-yellow-400">🔒 QID Renewal Review Queue (Password Protected)</h2>
+          <p class="text-xs text-slate-400">Review pending QID renewals & approved history securely from database.</p>
+        </div>
+        <button onclick="downloadRenewalExcel()" class="px-3 py-2 bg-gradient-to-r from-gold-600 to-gold-500 text-dark-950 font-bold text-xs rounded-xl shadow whitespace-nowrap flex items-center gap-1">
+          📊 Download Renewal Report (Excel)
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div onclick="switchRenewalSubTab('pending')" class="cursor-pointer gold-glass p-3 rounded-xl border-l-4 border-yellow-500 hover:scale-[1.01] transition">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">⏳ Pending Renewals</div>
+          <div class="text-xl font-bold text-yellow-400 mt-0.5" id="ren-stat-pending">0</div>
+        </div>
+        <div onclick="switchRenewalSubTab('history')" class="cursor-pointer gold-glass p-3 rounded-xl border-l-4 border-emerald-500 hover:scale-[1.01] transition">
+          <div class="text-[11px] text-slate-400 uppercase font-semibold">✅ Approved / Completed History</div>
+          <div class="text-xl font-bold text-emerald-400 mt-0.5" id="ren-stat-history">0</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-dark-900/90 p-2 rounded-xl border border-slate-800">
+        <div class="flex items-center gap-2">
+          <button id="ren-subtab-pending" onclick="switchRenewalSubTab('pending')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-gold-500 text-dark-950 shadow">
+            ⏳ Pending Renewals (<span id="ren-badge-pending">0</span>)
+          </button>
+          <button id="ren-subtab-history" onclick="switchRenewalSubTab('history')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">
+            📜 Approved History (<span id="ren-badge-history">0</span>)
+          </button>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="text-slate-400">Filter Date:</span>
+          <input type="date" id="ren-filter-date" onchange="renderRenewalList()" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white text-xs">
+          <button onclick="document.getElementById('ren-filter-date').value='';renderRenewalList()" class="text-slate-400 hover:text-white text-[11px]">Clear</button>
+        </div>
+      </div>
+
+      <div id="renewalQueueGrid" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <!-- MODAL: PROFILE & LEDGER -->
+  <div id="employeeModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md hidden">
+    <div class="gold-glass rounded-2xl border border-gold-500/40 w-full max-w-4xl max-h-[92vh] overflow-y-auto shadow-2xl p-6">
+      <div class="flex items-start justify-between border-b border-slate-700/60 pb-4 mb-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="text-xl font-bold text-gold-300" id="m-name">---</h3>
+            <span id="m-status-badge"></span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">QID: <span id="m-qid" class="mono font-bold text-gold-400">---</span> • <span id="m-company">---</span></p>
+        </div>
+        <button onclick="closeModal('employeeModal')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-bold text-sm">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-3 bg-dark-900/80 p-4 rounded-xl border border-slate-800 text-xs">
+          <h4 class="font-bold text-gold-400 uppercase border-b border-slate-800 pb-2">👤 Personal & QID Info</h4>
+          <div><label class="text-slate-400 block mb-1">Full Name</label><input type="text" id="m-input-name" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
+          
+          <!-- LOCKED COMPANY FIELD IN EDIT MODAL -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-slate-400">Company Name</label>
+              <button type="button" id="m-unlock-company-btn" onclick="unlockCompanyField()" class="text-[10px] text-amber-400 hover:text-amber-300 font-bold bg-amber-950/60 px-2 py-0.5 rounded border border-amber-600/40">🔒 Unlock to Edit</button>
+            </div>
+            <div class="flex gap-1">
+              <select id="m-input-company" onchange="handleCompanyDropdownChange(this)" disabled class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white disabled:opacity-60 disabled:cursor-not-allowed"></select>
+              <button type="button" id="m-add-comp-btn" onclick="promptAddNewCompany('m-input-company')" disabled class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-gold-400 font-bold rounded border border-gold-500/30 text-xs disabled:opacity-50 disabled:cursor-not-allowed" title="Add New Company">➕</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="text-slate-400 block mb-1">Gender</label><select id="m-input-gender" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"><option value="Male">Male</option><option value="Female">Female</option></select></div>
+            <div><label class="text-slate-400 block mb-1">Nationality</label><input type="text" id="m-input-nation" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="text-slate-400 block mb-1">DOB</label><input type="date" id="m-input-dob" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
+            <div><label class="text-slate-400 block mb-1">Phone (Multiple allowed)</label><input type="text" id="m-input-phone" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="text-slate-400 block mb-1">RP Issue Date</label><input type="date" id="m-input-issue" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
+            <div><label class="text-slate-400 block mb-1">RP Expire Date</label><input type="date" id="m-input-expire" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-blue-400 font-bold">Coming Date / Appointment Date</label>
+              <button type="button" onclick="document.getElementById('m-input-coming').value=''" class="text-[10px] text-red-400 hover:text-red-300 font-bold bg-slate-900 px-1.5 py-0.5 rounded border border-red-900/50">Clear Date</button>
+            </div>
+            <input type="date" id="m-input-coming" class="w-full bg-slate-950 border border-blue-600/50 rounded p-2 text-white">
+          </div>
+          <div><label class="text-slate-400 block mb-1">Note</label><textarea id="m-input-note" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></textarea></div>
+
+          <div class="space-y-2.5 pt-2 border-t border-slate-800">
+            <h5 class="font-bold text-gold-400 uppercase text-[11px]">📂 Employee Documents (Photo / PDF)</h5>
+            
+            <div class="bg-slate-950 p-2 rounded border border-slate-800 space-y-1">
+              <div class="flex justify-between items-center">
+                <span class="text-slate-300 font-semibold">🪪 QID Card Copy</span>
+                <span id="m-view-qid-btn"></span>
+              </div>
+              <input type="file" id="m-file-qid" accept="image/*,application/pdf" class="w-full text-[11px] text-slate-400 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-bold file:bg-slate-800 file:text-gold-400">
+            </div>
+
+            <div class="bg-slate-950 p-2 rounded border border-slate-800 space-y-1">
+              <div class="flex justify-between items-center">
+                <span class="text-slate-300 font-semibold">🛂 Passport Copy</span>
+                <span id="m-view-passport-btn"></span>
+              </div>
+              <input type="file" id="m-file-passport" accept="image/*,application/pdf" class="w-full text-[11px] text-slate-400 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-bold file:bg-slate-800 file:text-gold-400">
+            </div>
+
+            <div class="bg-slate-950 p-2 rounded border border-slate-800 space-y-1.5">
+              <div class="flex justify-between items-center">
+                <span class="text-slate-300 font-semibold">📄 Other Document 1</span>
+                <span id="m-view-doc1-btn"></span>
+              </div>
+              <input type="text" id="m-doc1-name" placeholder="Document Name (e.g. Contract, Medical)" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white">
+              <input type="file" id="m-file-doc1" accept="image/*,application/pdf" class="w-full text-[11px] text-slate-400 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-bold file:bg-slate-800 file:text-gold-400">
+            </div>
+
+            <div class="bg-slate-950 p-2 rounded border border-slate-800 space-y-1.5">
+              <div class="flex justify-between items-center">
+                <span class="text-slate-300 font-semibold">📄 Other Document 2</span>
+                <span id="m-view-doc2-btn"></span>
+              </div>
+              <input type="text" id="m-doc2-name" placeholder="Document Name (e.g. License, Visa)" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white">
+              <input type="file" id="m-file-doc2" accept="image/*,application/pdf" class="w-full text-[11px] text-slate-400 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-bold file:bg-slate-800 file:text-gold-400">
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-slate-800" id="m-profile-action-btns">
+            <button id="m-save-btn" onclick="saveProfileChanges()" class="w-full py-2 bg-gradient-to-r from-gold-600 to-gold-500 text-dark-950 font-bold rounded shadow">💾 Save Changes</button>
+            <div id="m-flag-renewal-container">
+              <button onclick="flagForRenewalWithPassword()" id="btn-toggle-review" class="w-full py-1.5 bg-yellow-950/80 text-yellow-300 font-bold rounded border border-yellow-700/50">🔒 Flag for Renewal (Requires Password)</button>
+            </div>
+            <button onclick="deleteEmployeeWithPassword()" class="w-full py-1.5 bg-red-950 text-red-400 font-bold rounded border border-red-700/60 hover:bg-red-900 transition">❌ Cancel / Delete Employee (Requires Password)</button>
+          </div>
+        </div>
+
+        <div class="space-y-3 bg-dark-900/80 p-4 rounded-xl border border-slate-800 text-xs">
+          <h4 class="font-bold text-emerald-400 uppercase border-b border-slate-800 pb-2">💵 Ledger & Transaction History</h4>
+          <div class="flex gap-2">
+            <input type="number" id="m-input-total" class="flex-1 bg-slate-950 border border-slate-700 rounded p-2 text-white mono" placeholder="Total Fee">
+            <button onclick="updateTotalFee()" class="px-3 py-2 bg-slate-800 text-gold-400 font-bold rounded border border-gold-500/30">Update</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
+            <div><div class="text-[10px] text-slate-400">TOTAL</div><div id="m-ledger-total" class="font-bold text-white mono">0 QAR</div></div>
+            <div><div class="text-[10px] text-slate-400">PAID</div><div id="m-ledger-pay" class="font-bold text-emerald-400 mono">0 QAR</div></div>
+            <div><div class="text-[10px] text-slate-400">DUE</div><div id="m-ledger-due" class="font-bold text-red-400 mono">0 QAR</div></div>
+          </div>
+          <div class="space-y-2 bg-dark-950 p-3 rounded-lg border border-slate-800">
+            <span class="font-bold text-gold-400 block">➕ Deposit Payment</span>
+            <input type="number" id="pay-amount" placeholder="Amount (QAR)" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-white">
+            <input type="text" id="pay-note" placeholder="Transaction Note" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-white">
+            <button onclick="addPaymentTransaction()" class="w-full py-1.5 bg-emerald-600 text-white font-bold rounded transition">💰 Add & Save Payment</button>
+          </div>
+          <button onclick="clearAllPaymentWithPassword()" class="w-full py-1.5 bg-red-950/80 text-red-300 font-bold rounded border border-red-800/60">🔒 Clear Payment (Reset 0 - Requires Password)</button>
+          <div>
+            <span class="font-bold text-slate-400 block mb-1">Transaction History Logs</span>
+            <div id="m-pay-history" class="max-h-24 overflow-y-auto space-y-1 pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD EMPLOYEE -->
+  <div id="addEmployeeModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md hidden">
+    <div class="gold-glass rounded-2xl border border-gold-500/40 w-full max-w-lg p-6 text-xs space-y-3 max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between border-b border-slate-700 pb-2">
+        <h3 class="font-bold text-gold-300 text-sm">➕ Add New Staff Record</h3>
+        <button onclick="closeModal('addEmployeeModal')" class="text-slate-400 font-bold">✕</button>
+      </div>
+      <form onsubmit="handleCreateEmployee(event)" class="space-y-3">
+        <div><label class="text-slate-400 block mb-1">QID Number *</label><input type="text" id="add-qid" placeholder="QID Number *" required class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mono"></div>
+        <div><label class="text-slate-400 block mb-1">Full Name *</label><input type="text" id="add-name" placeholder="Full Name *" required class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
+        <div>
+          <label class="text-slate-400 block mb-1">Company Name</label>
+          <div class="flex gap-1">
+            <select id="add-company" onchange="handleCompanyDropdownChange(this)" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></select>
+            <button type="button" onclick="promptAddNewCompany('add-company')" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-gold-400 font-bold rounded border border-gold-500/30 text-xs" title="Add New Company">➕</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-slate-400 block mb-1">Gender</label><select id="add-gender" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"><option value="Male">Male</option><option value="Female">Female</option></select></div>
+          <div><label class="text-slate-400 block mb-1">Nationality</label><input type="text" id="add-nation" placeholder="e.g. Nepali, Indian" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-slate-400 block mb-1">DOB</label><input type="date" id="add-dob" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
+          <div><label class="text-slate-400 block mb-1">Phone (Multiple allowed)</label><input type="text" id="add-phone" placeholder="Phone" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-slate-400 block mb-1">RP Issue Date</label><input type="date" id="add-issue" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
+          <div><label class="text-slate-400 block mb-1">RP Expire Date</label><input type="date" id="add-expire" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-blue-400 font-bold">Coming Date / Appointment Date</label>
+            <button type="button" onclick="document.getElementById('add-coming').value=''" class="text-[10px] text-red-400 hover:text-red-300 font-bold bg-slate-900 px-1.5 py-0.5 rounded border border-red-900/50">Clear Date</button>
+          </div>
+          <input type="date" id="add-coming" class="w-full bg-slate-950 border border-blue-600/50 rounded p-2 text-white">
+        </div>
+        <div><label class="text-slate-400 block mb-1">Note</label><textarea id="add-note" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></textarea></div>
+        <div><label class="text-slate-400 block mb-1">Total Agreed Fee (QAR)</label><input type="number" id="add-total" value="0" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
+
+        <div class="space-y-2 pt-2 border-t border-slate-800">
+          <h5 class="font-bold text-gold-400 uppercase text-[11px]">📂 Upload Documents (Photo / PDF)</h5>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-slate-950 p-2 rounded border border-slate-800">
+              <label class="text-slate-300 block mb-1 font-semibold">🪪 QID Card Copy</label>
+              <input type="file" id="add-file-qid" accept="image/*,application/pdf" class="w-full text-[10px] text-slate-400">
+            </div>
+            <div class="bg-slate-950 p-2 rounded border border-slate-800">
+              <label class="text-slate-300 block mb-1 font-semibold">🛂 Passport Copy</label>
+              <input type="file" id="add-file-passport" accept="image/*,application/pdf" class="w-full text-[10px] text-slate-400">
+            </div>
+          </div>
+          <div class="bg-slate-950 p-2 rounded border border-slate-800 space-y-1">
+            <label class="text-slate-300 block font-semibold">📄 Other Document 1 (Optional)</label>
+            <input type="text" id="add-doc1-name" placeholder="Document Name (e.g. Contract)" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white">
+            <input type="file" id="add-file-doc1" accept="image/*,application/pdf" class="w-full text-[10px] text-slate-400">
+          </div>
+          <div class="bg-slate-950 p-2 rounded border border-slate-800 space-y-1">
+            <label class="text-slate-300 block font-semibold">📄 Other Document 2 (Optional)</label>
+            <input type="text" id="add-doc2-name" placeholder="Document Name (e.g. Medical)" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white">
+            <input type="file" id="add-file-doc2" accept="image/*,application/pdf" class="w-full text-[10px] text-slate-400">
+          </div>
+        </div>
+
+        <button type="submit" id="add-submit-btn" class="w-full py-2.5 bg-gradient-to-r from-gold-600 to-gold-500 text-dark-950 font-bold rounded shadow">Create Record in Database</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DOCUMENT PREVIEW VIEWER -->
+  <div id="docPreviewModal" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-black/90 backdrop-blur-md hidden">
+    <div class="w-full max-w-4xl flex justify-between items-center mb-2 px-2">
+      <h4 id="docPreviewTitle" class="text-gold-300 font-bold text-sm">Document Preview</h4>
+      <div class="flex items-center gap-2">
+        <a id="docExternalLink" href="#" target="_blank" class="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded text-xs font-bold">🔗 Open in Drive</a>
+        <button onclick="closeDocPreview()" class="w-8 h-8 rounded-full bg-slate-800 text-white font-bold text-sm">✕</button>
+      </div>
+    </div>
+    <iframe id="docPreviewFrame" src="" class="w-full max-w-4xl h-[80vh] rounded-xl border border-gold-500/40 bg-slate-900"></iframe>
+  </div>
+
+<script>
+  const LICENSE_API_URL = "https://script.google.com/macros/s/AKfycbzq2Y3UI-I5ydX6vJgvYUph3hHqzVGK8sXDaooTtwzStqDJ5S6LlHBtatjLIQFJwBTkJQ/exec";
+
+  let GREEN_ID_INSTANCE = localStorage.getItem('ga_green_id') || "";
+  let GREEN_API_TOKEN = localStorage.getItem('ga_green_token') || "";
+
+  function updateWhatsAppStatusUI(status, message = "") {
+    const badge = document.getElementById('waStatusBadge');
+    if (!badge) return;
+    
+    const idVal = String(GREEN_ID_INSTANCE || "").trim();
+    const tokenVal = String(GREEN_API_TOKEN || "").trim();
+
+    if (!idVal || !tokenVal || idVal === "undefined" || tokenVal === "undefined" || idVal === "null" || tokenVal === "null") {
+      badge.className = "inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-slate-900 text-slate-400 border border-slate-700";
+      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> ⚪ WA Disabled`;
+      badge.title = "Green API credentials are empty";
+      return;
+    }
+
+    if (status === 'AUTHORIZED' || status === 'ACTIVE') {
+      badge.className = "inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-700/50 font-bold";
+      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> 🟢 WA Active`;
+      badge.title = "WhatsApp Integration Active & Authorized";
+    } else {
+      badge.className = "inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-red-950 text-red-300 border border-red-700/50 font-bold";
+      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> 🔴 WA ${status}`;
+      badge.title = message || "WhatsApp API connection error";
+    }
+  }
+
+  async function checkGreenApiHealth() {
+    const idVal = String(GREEN_ID_INSTANCE || "").trim();
+    const tokenVal = String(GREEN_API_TOKEN || "").trim();
+
+    if (!idVal || !tokenVal || idVal === "undefined" || tokenVal === "undefined" || idVal === "null" || tokenVal === "null") {
+      updateWhatsAppStatusUI('DISABLED');
+      return false;
+    }
+
+    const endpoint = `https://7107.api.greenapi.com/waInstance${idVal}/getStateInstance/${tokenVal}`;
+    try {
+      const res = await fetch(endpoint);
+      if (res.ok) {
+        const data = await res.json();
+        const state = data.stateInstance ? String(data.stateInstance).toUpperCase() : "UNKNOWN";
+        if (state === 'AUTHORIZED' || state === 'ACTIVE' || state === 'ONLINE') {
+          updateWhatsAppStatusUI('AUTHORIZED');
+          return true;
+        } else {
+          updateWhatsAppStatusUI(state, `Instance state: ${state}`);
+          return false;
+        }
+      } else {
+        updateWhatsAppStatusUI('OFFLINE', `HTTP ${res.status}`);
+        return false;
+      }
+    } catch (e) {
+      updateWhatsAppStatusUI('ERROR', e.message);
+      return false;
+    }
+  }
+
+  // --- LAST 8 DIGIT PHONE FORMATTING FOR WHATSAPP ---
+  function sendGreenApiWhatsApp(phone, message) {
+    const idVal = String(GREEN_ID_INSTANCE || "").trim();
+    const tokenVal = String(GREEN_API_TOKEN || "").trim();
+
+    if (!phone || !idVal || !tokenVal || idVal === "undefined" || tokenVal === "undefined" || idVal === "null" || tokenVal === "null" || idVal === "" || tokenVal === "") {
+      console.warn("WhatsApp message skipped: Credentials are empty.");
+      return;
+    }
+
+    let cleanPhone = String(phone).replace(/\D/g, '');
+    if (!cleanPhone) return;
+    
+    if (cleanPhone.length >= 8) {
+      cleanPhone = "974" + cleanPhone.slice(-8);
+    } else {
+      cleanPhone = "974" + cleanPhone;
+    }
+
+    const endpoint = `https://7107.api.greenapi.com/waInstance${idVal}/sendMessage/${tokenVal}`;
+    const payload = {
+      chatId: cleanPhone + "@c.us",
+      message: message
+    };
+
+    fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(res => {
+      if (res.ok) console.log("WhatsApp message sent successfully to " + cleanPhone);
+      else console.error("WhatsApp send HTTP Error: ", res.status);
+    }).catch(err => {
+      console.error("WhatsApp send error: ", err);
+    });
+  }
+
+  let API_URL = localStorage.getItem('ga_script_url') || ""; 
+  let employees = [];
+  let customCompanies = ["GENERAL CONTRACTING & TRADING"];
+  let currentTab = 'directory';
+  let activeFilter = 'all';
+  let selectedCompanyFilter = 'ALL';
+  let activeEmployeeQid = null;
+  let transactionHistoryCloud = [];
+  let renewalSubTab = 'pending';
+  let completedRenewals = [];
+
+  let activeLicenseExpiryDate = null;
+  let countdownTimerInterval = null;
+
+  function readFileAsBase64(file) {
+    return new Promise((resolve) => {
+      if (!file) return resolve(null);
+
+      if (file.type === "application/pdf") {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => resolve(null);
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = (event) => {
+        const img = new Image();
+        img.src = event.target.result;
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 1200;
+          let width = img.width;
+          let height = img.height;
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
+        };
+        img.onerror = () => resolve(event.target.result);
+      };
+      reader.onerror = () => resolve(null);
+    });
+  }
+
+  function openDocPreview(url, title) {
+    if (!url) return;
+    let previewUrl = url;
+    const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (match && match[1]) {
+      previewUrl = `https://drive.google.com/file/d/${match[1]}/preview`;
+    }
+    document.getElementById('docPreviewTitle').textContent = title || 'Document Preview';
+    document.getElementById('docExternalLink').href = url;
+    document.getElementById('docPreviewFrame').src = previewUrl;
+    document.getElementById('docPreviewModal').classList.remove('hidden');
+  }
+
+  function closeDocPreview() {
+    document.getElementById('docPreviewModal').classList.add('hidden');
+    document.getElementById('docPreviewFrame').src = '';
+  }
+
+  function parseFormattedDateString(dateStr) {
+    if (!dateStr || String(dateStr).trim() === '') return null;
+    const cleanStr = String(dateStr).trim();
+    const dmyRegex = /^(\d{2})[\-\/](\d{2})[\-\/](\d{4})$/;
+    if (dmyRegex.test(cleanStr)) {
+      const parts = cleanStr.match(dmyRegex);
+      return new Date(`${parts[3]}-${parts[2]}-${parts[1]}T23:59:59`);
+    }
+    const parsed = new Date(cleanStr);
+    return isNaN(parsed.getTime()) ? null : parsed;
+  }
+
+  function formatCustomDateTime(dateObj = new Date()) {
+    const year = dateObj.getFullYear();
+    const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const day = String(dateObj.getDate()).padStart(2, '0');
+    let hours = dateObj.getHours();
+    const minutes = String(dateObj.getMinutes()).padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    const strHours = String(hours).padStart(2, '0');
+    return `${year}-${month}-${day} ${strHours}:${minutes} ${ampm}`;
+  }
+
+  function formatDisplayDate(val) {
+    if (!val || String(val).trim() === '') return '';
+    const str = String(val).trim();
+    if (str.includes('T') && str.endsWith('Z')) {
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) return formatCustomDateTime(d);
+    }
+    return str;
+  }
+
+  function updateLicenseExpiryCountdownUI() {
+    const countdownEl = document.getElementById('licenseCountdownText');
+    const planBadgeEl = document.getElementById('licensePlanBadge');
+    if (!countdownEl) return;
+
+    if (!activeLicenseExpiryDate) {
+      countdownEl.innerHTML = `<span class="text-red-400 font-bold">No Expiry Set</span>`;
+      if (planBadgeEl) {
+        planBadgeEl.textContent = "Missing Date";
+        planBadgeEl.className = "text-[9px] px-1 rounded bg-red-900/60 text-red-300 border border-red-500/50";
+      }
+      return;
+    }
+
+    const targetDateObj = parseFormattedDateString(activeLicenseExpiryDate);
+    if (!targetDateObj) {
+      countdownEl.innerHTML = `<span class="text-red-400 font-bold">Invalid Date</span>`;
+      if (planBadgeEl) {
+        planBadgeEl.textContent = "Format Error";
+        planBadgeEl.className = "text-[9px] px-1 rounded bg-red-900/60 text-red-300 border border-red-500/50";
+      }
+      return;
+    }
+
+    const now = new Date().getTime();
+    const target = targetDateObj.getTime();
+    const diff = target - now;
+
+    if (diff <= 0) {
+      countdownEl.innerHTML = `<span class="text-red-500 font-extrabold animate-pulse">⚠️ LICENSE EXPIRED</span>`;
+      if (planBadgeEl) {
+        planBadgeEl.textContent = "Expired";
+        planBadgeEl.className = "text-[9px] px-1 rounded bg-red-900/60 text-red-300 border border-red-500/50";
+      }
+      return;
+    }
+
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+    let textColor = "text-gold-300";
+    if (days <= 30) {
+      textColor = "text-amber-400 animate-pulse";
+      if (planBadgeEl) {
+        planBadgeEl.textContent = "Renew Soon";
+        planBadgeEl.className = "text-[9px] px-1 rounded bg-amber-500/30 text-amber-300 border border-amber-500/40";
+      }
+    } else {
+      if (planBadgeEl) {
+        planBadgeEl.textContent = `${days} DAYS LEFT`;
+        planBadgeEl.className = "text-[9px] px-1 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold";
+      }
+    }
+
+    countdownEl.innerHTML = `
+      <span class="${textColor}">
+        ⏱️ ${days}d ${String(hours).padStart(2,'0')}h ${String(minutes).padStart(2,'0')}m ${String(seconds).padStart(2,'0')}s
+      </span>
+    `;
+  }
+
+  function startLicenseCountdownTimer() {
+    if (countdownTimerInterval) clearInterval(countdownTimerInterval);
+    updateLicenseExpiryCountdownUI();
+    countdownTimerInterval = setInterval(updateLicenseExpiryCountdownUI, 1000);
+  }
+
+  function clearSearchBox() {
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) {
+      searchInput.value = '';
+      toggleClearSearchBtn();
+      renderApp();
+    }
+  }
+
+  function toggleClearSearchBtn() {
+    const searchInput = document.getElementById('searchInput');
+    const clearBtn = document.getElementById('clearSearchBtn');
+    if (searchInput && clearBtn) {
+      if (searchInput.value.trim().length > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    const savedKey = localStorage.getItem('ga_active_license');
+    const savedScriptUrl = localStorage.getItem('ga_script_url');
+    const savedCompanyName = localStorage.getItem('ga_company_name');
+    const savedExpiry = localStorage.getItem('ga_license_expiry');
+
+    if (!savedKey || !savedScriptUrl) {
+      document.getElementById('licenseLoginModal').classList.remove('hidden');
+      return;
+    }
+
+    if (savedExpiry) {
+      activeLicenseExpiryDate = savedExpiry;
+      startLicenseCountdownTimer();
+    }
+
+    API_URL = savedScriptUrl;
+    document.getElementById('licenseLoginModal').classList.add('hidden');
+    updatePortalHeader(savedCompanyName || "SFBD MANAGEMENT SYSTEM");
+    checkGreenApiHealth();
+    fetchSheetData();
+
+    try {
+      const res = await fetch(`${LICENSE_API_URL}?key=${encodeURIComponent(savedKey)}`);
+      const data = await res.json();
+      if (data.status === "SUCCESS") {
+        if (data.scriptUrl) {
+          API_URL = data.scriptUrl;
+          localStorage.setItem('ga_script_url', API_URL);
+        }
+        if (data.idInstance && data.idInstance.trim() !== "") {
+          GREEN_ID_INSTANCE = String(data.idInstance).trim();
+          localStorage.setItem('ga_green_id', GREEN_ID_INSTANCE);
+        } else {
+          GREEN_ID_INSTANCE = "";
+          localStorage.removeItem('ga_green_id');
+        }
+        if (data.apiTokenInstance && data.apiTokenInstance.trim() !== "") {
+          GREEN_API_TOKEN = String(data.apiTokenInstance).trim();
+          localStorage.setItem('ga_green_token', GREEN_API_TOKEN);
+        } else {
+          GREEN_API_TOKEN = "";
+          localStorage.removeItem('ga_green_token');
+        }
+        checkGreenApiHealth();
+        const liveExp = data.expiryDate || data.expiry || data.expireDate || data.Expiry_Date || data.validUntil;
+        if (liveExp) {
+          activeLicenseExpiryDate = liveExp;
+          localStorage.setItem('ga_license_expiry', activeLicenseExpiryDate);
+          startLicenseCountdownTimer();
+        }
+      } else {
+        localStorage.clear();
+        document.getElementById('licenseLoginModal').classList.remove('hidden');
+      }
+    } catch (e) {
+      console.log("Background license check skipped.");
+    }
+  });
+
+  async function checkLicenseKeyServer() {
+    const key = document.getElementById('licenseKeyBox').value.trim();
+    if (!key) return alert("Please enter a license key!");
+
+    updateSyncStatus("Verifying License...", "bg-amber-500");
+
+    try {
+      const res = await fetch(`${LICENSE_API_URL}?key=${encodeURIComponent(key)}`);
+      const data = await res.json();
+
+      if (data.status === "SUCCESS") {
+        localStorage.setItem('ga_active_license', key);
+        localStorage.setItem('ga_script_url', data.scriptUrl);
+        localStorage.setItem('ga_company_name', data.company || "SFBD MANAGEMENT SYSTEM");
+
+        if (data.idInstance && data.idInstance.trim() !== "") {
+          GREEN_ID_INSTANCE = String(data.idInstance).trim();
+          localStorage.setItem('ga_green_id', GREEN_ID_INSTANCE);
+        } else {
+          GREEN_ID_INSTANCE = "";
+          localStorage.removeItem('ga_green_id');
+        }
+
+        if (data.apiTokenInstance && data.apiTokenInstance.trim() !== "") {
+          GREEN_API_TOKEN = String(data.apiTokenInstance).trim();
+          localStorage.setItem('ga_green_token', GREEN_API_TOKEN);
+        } else {
+          GREEN_API_TOKEN = "";
+          localStorage.removeItem('ga_green_token');
+        }
+
+        checkGreenApiHealth();
+
+        const expDate = data.expiryDate || data.expiry || data.expireDate || data.Expiry_Date || data.validUntil || null;
+        if (expDate) {
+          localStorage.setItem('ga_license_expiry', expDate);
+          activeLicenseExpiryDate = expDate;
+        } else {
+          activeLicenseExpiryDate = null;
+          localStorage.removeItem('ga_license_expiry');
+        }
+        startLicenseCountdownTimer();
+        
+        API_URL = data.scriptUrl;
+
+        document.getElementById('licenseLoginModal').classList.add('hidden');
+        updatePortalHeader(data.company || "SFBD MANAGEMENT SYSTEM");
+        alert(`Welcome ${data.client}! License unlocked successfully (${data.plan}).`);
+        fetchSheetData();
+      } else {
+        alert("Access Denied: " + data.message);
+        updateSyncStatus("License Invalid", "bg-red-400");
+      }
+    } catch (e) {
+      alert("Verification failed. Please check internet connection.");
+    }
+  }
+
+  function updatePortalHeader(compName) {
+    document.getElementById('headerCompanyName').textContent = compName;
+    const initials = compName.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+    document.getElementById('headerLogoText').textContent = initials || 'SF';
+  }
+
+  function logoutLicense() {
+    if (confirm("Are you sure you want to log out of this license?")) {
+      localStorage.clear();
+      location.reload();
+    }
+  }
+
+  async function fetchSheetData() {
+    if (!API_URL) return;
+    updateSyncStatus("Syncing Database...", "bg-amber-500");
+    try {
+      const savedKey = localStorage.getItem('ga_active_license');
+      if (savedKey) {
+        fetch(`${LICENSE_API_URL}?key=${encodeURIComponent(savedKey)}`)
+          .then(res => res.json())
+          .then(data => {
+            if (data && data.status === "SUCCESS") {
+              if (data.idInstance && data.idInstance.trim() !== "") { 
+                GREEN_ID_INSTANCE = String(data.idInstance).trim(); 
+                localStorage.setItem('ga_green_id', GREEN_ID_INSTANCE); 
+              } else {
+                GREEN_ID_INSTANCE = "";
+                localStorage.removeItem('ga_green_id');
+              }
+              if (data.apiTokenInstance && data.apiTokenInstance.trim() !== "") { 
+                GREEN_API_TOKEN = String(data.apiTokenInstance).trim(); 
+                localStorage.setItem('ga_green_token', GREEN_API_TOKEN); 
+              } else {
+                GREEN_API_TOKEN = "";
+                localStorage.removeItem('ga_green_token');
+              }
+              checkGreenApiHealth();
+              const freshExpiry = data.expiryDate || data.expiry || data.expireDate || data.Expiry_Date || null;
+              if (freshExpiry && freshExpiry !== activeLicenseExpiryDate) {
+                activeLicenseExpiryDate = freshExpiry;
+                localStorage.setItem('ga_license_expiry', freshExpiry);
+                startLicenseCountdownTimer();
+              }
+            }
+          }).catch(err => console.log("Background expiry sync error."));
+      }
+
+      const res = await fetch(API_URL);
+      if (res.ok) {
+        const raw = await res.json();
+        
+        let rawEmp = [];
+        if (Array.isArray(raw)) {
+          rawEmp = raw;
+        } else if (raw && typeof raw === 'object') {
+          rawEmp = raw.employees || [];
+          const topExp = raw.expiryDate || raw.expiry || raw.expireDate || raw.Expiry_Date;
+          if (topExp) {
+            activeLicenseExpiryDate = topExp;
+            localStorage.setItem('ga_license_expiry', activeLicenseExpiryDate);
+            startLicenseCountdownTimer();
+          }
+          if (raw.transactions && Array.isArray(raw.transactions)) {
+            transactionHistoryCloud = raw.transactions;
+          }
+          if (raw.renewHistory && Array.isArray(raw.renewHistory)) {
+            completedRenewals = raw.renewHistory;
+          }
+        }
+
+        employees = rawEmp.map(item => {
+          const qStatus = item.qidStatus ? String(item.qidStatus).trim() : '';
+          const rStatus = item.renewStatus ? String(item.renewStatus).trim() : '';
+          const isReview = (qStatus !== '' || rStatus !== '');
+          const activeDateVal = qStatus !== '' ? qStatus : rStatus;
+
+          return {
+            ...item,
+            dob: item.dob ? String(item.dob).trim() : '',
+            rpIssueDate: item.rpIssueDate ? String(item.rpIssueDate).trim() : '',
+            rpExDate: item.rpExDate ? String(item.rpExDate).trim() : '',
+            commingDate: item.commingDate ? String(item.commingDate).trim() : '',
+            inRenewalReview: isReview,
+            renewalRequestedDate: activeDateVal
+          };
+        });
+
+        updateCompanyListFromData();
+        updateSyncStatus("Cloud Active", "bg-emerald-400");
+        renderApp();
+        checkAutomaticNotifications();
+        if (activeEmployeeQid) {
+          openEmployeeModal(activeEmployeeQid, true);
+        }
+        return;
+      }
+      throw new Error("Invalid response");
+    } catch (e) {
+      console.error(e);
+      updateSyncStatus("Sync Error", "bg-red-400");
+    }
+  }
+
+  function updateCompanyListFromData() {
+    employees.forEach(e => {
+      if (e.company && !customCompanies.includes(String(e.company).trim())) {
+        customCompanies.push(String(e.company).trim());
+      }
+    });
+    populateCompanyDropdowns();
+  }
+
+  function populateCompanyDropdowns(selectedValModal = '', selectedValAdd = '') {
+    const optionsHtml = customCompanies.map(c => `<option value="${c}">${c}</option>`).join('') +
+                        `<option value="__ADD_NEW__" class="text-yellow-400 font-bold">➕ Add New Company...</option>`;
+    
+    const modalSelect = document.getElementById('m-input-company');
+    const addSelect = document.getElementById('add-company');
+
+    if (modalSelect) modalSelect.innerHTML = optionsHtml;
+    if (addSelect) addSelect.innerHTML = optionsHtml;
+
+    if (selectedValModal && modalSelect) modalSelect.value = selectedValModal;
+    if (selectedValAdd && addSelect) addSelect.value = selectedValAdd;
+  }
+
+  function handleCompanyDropdownChange(selectElement) {
+    if (selectElement.value === '__ADD_NEW__') {
+      promptAddNewCompany(selectElement.id);
+    }
+  }
+
+  // --- UNLOCK COMPANY FIELD WITH PASSWORD IN EDIT MODAL ---
+  function unlockCompanyField() {
+    const pass = prompt("Enter Password to Edit Company Name:");
+    if (pass === "SFBD") {
+      const selectEl = document.getElementById('m-input-company');
+      const addBtn = document.getElementById('m-add-comp-btn');
+      const unlockBtn = document.getElementById('m-unlock-company-btn');
+      
+      selectEl.disabled = false;
+      if (addBtn) addBtn.disabled = false;
+      if (unlockBtn) {
+        unlockBtn.textContent = "🔓 Unlocked";
+        unlockBtn.className = "text-[10px] text-emerald-400 font-bold bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-600/40";
+        unlockBtn.disabled = true;
+      }
+    } else if (pass !== null) {
+      alert("Wrong Password! Company Name remains locked.");
+    }
+  }
+
+  function promptAddNewCompany(selectId) {
+    const password = prompt("Enter Password to Add New Company:");
+    if (password === "SFBD") {
+      const newComp = prompt("Enter New Company Name:");
+      if (newComp && newComp.trim() !== '') {
+        const compName = newComp.trim().toUpperCase();
+        if (!customCompanies.includes(compName)) {
+          customCompanies.push(compName);
+        }
+        populateCompanyDropdowns();
+        document.getElementById(selectId).value = compName;
+        alert(`Company "${compName}" added successfully!`);
+      } else {
+        document.getElementById(selectId).selectedIndex = 0;
+      }
+    } else {
+      alert("Wrong Password! Access Denied.");
+      document.getElementById(selectId).selectedIndex = 0;
+    }
+  }
+
+  async function postToSheet(action, payload) {
+    if (!API_URL) return;
+    updateSyncStatus("Saving to Cloud...", "bg-amber-500");
+    try {
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, ...payload })
+      });
+      updateSyncStatus("Cloud Active", "bg-emerald-400");
+      setTimeout(fetchSheetData, 1500);
+    } catch (e) {
+      updateSyncStatus("Save Failed", "bg-red-400");
+      alert("Failed to save data: " + e.message);
+    }
+  }
+
+  function getDaysRemaining(expireStr) {
+    if (!expireStr) return 999;
+    const exp = new Date(expireStr);
+    const now = new Date();
+    exp.setHours(0,0,0,0); now.setHours(0,0,0,0);
+    if (isNaN(exp.getTime())) return 999;
+    return Math.ceil((exp - now) / (1000 * 60 * 60 * 24));
+  }
+
+  function getCardBoxStyle(days) {
+    if (days === 999) return "gold-glass border-slate-800";
+    if (days < 0 && Math.abs(days) > 80) {
+      return "bg-red-950/90 border-2 border-red-600 shadow-red-900/50 shadow-lg"; 
+    } else if (days < 0) {
+      return "bg-red-950/40 border border-red-500/50"; 
+    } else if (days <= 30) {
+      return "bg-amber-950/60 border-2 border-yellow-400 shadow-yellow-500/20"; 
+    } else {
+      return "gold-glass border-slate-800"; 
+    }
+  }
+
+  function getStatusBadge(days) {
+    if (days === 999) return `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300">⚪ NO DATE</span>`;
+    if (days < 0 && Math.abs(days) > 80) {
+      return `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-600 text-white">🚨 EXPIRED >80 DAYS (${Math.abs(days)}d)</span>`;
+    } else if (days < 0) {
+      return `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-900/80 text-red-300 border border-red-600/50">🔴 EXPIRED (${Math.abs(days)}d ago)</span>`;
+    } else if (days <= 30) {
+      return `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-yellow-500 text-dark-950 font-black">🟨 SAFE (${days}d left)</span>`;
+    } else {
+      return `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-700/50">🟢 SAFE (${days}d left)</span>`;
+    }
+  }
+
+  function checkAutomaticNotifications() {
+    const todayStr = new Date().toISOString().split('T')[0];
+    
+    employees.forEach(e => {
+      if (e.commingDate === todayStr && e.phone) {
+        const reminderKey = `sent_coming_${e.qid}_${todayStr}`;
+        if (!localStorage.getItem(reminderKey)) {
+          const msg = `🔔 *Appointment / Coming Date Reminder*\n\nHello *${e.name}*,\nQID: *${e.qid}*\n\nToday is your scheduled coming date/appointment. Please note accordingly.\n\n_Regards,\nSFBD Management_`;
+          sendGreenApiWhatsApp(e.phone, msg);
+          localStorage.setItem(reminderKey, 'true');
+        }
+      }
+
+      const days = getDaysRemaining(e.rpExDate);
+      if (days < 0 && e.phone) {
+        const expiredKey = `sent_expired_${e.qid}_${e.rpExDate}`;
+        if (!localStorage.getItem(expiredKey)) {
+          const msg = `⚠️ *QID Expiry Notice*\n\nHello *${e.name}*,\nQID: *${e.qid}*\n\nYour QID has expired on *${e.rpExDate}* (${Math.abs(days)} days ago). Please contact the office immediately for renewal.\n\n_Regards,\nSFBD Management_`;
+          sendGreenApiWhatsApp(e.phone, msg);
+          localStorage.setItem(expiredKey, 'true');
+        }
+      }
+    });
+  }
+
+  function renderApp() {
+    updateStats();
+    if (currentTab === 'directory') renderDirectory();
+    else if (currentTab === 'coming') renderComingList();
+    else if (currentTab === 'company') renderCompanyList();
+    else if (currentTab === 'due') renderDueList();
+    else if (currentTab === 'payhistory') renderPaymentHistoryList();
+    else if (currentTab === 'renewal') renderRenewalList();
+  }
+
+  function updateStats() {
+    const total = employees.length;
+    const expired = employees.filter(e => { const d = getDaysRemaining(e.rpExDate); return d !== 999 && d < 0; }).length;
+    const critical30 = employees.filter(e => {
+      const d = getDaysRemaining(e.rpExDate);
+      return d !== 999 && d >= 0 && d <= 30;
+    }).length;
+    const highrisk = employees.filter(e => {
+      const d = getDaysRemaining(e.rpExDate);
+      return d !== 999 && d < 0 && Math.abs(d) > 80;
+    }).length;
+    const comingCount = employees.filter(e => e.commingDate && String(e.commingDate).trim() !== '').length;
+    const dueCount = employees.filter(e => (e.due || 0) > 0).length;
+    const renewalCount = employees.filter(e => e.inRenewalReview).length;
+    const dueTotal = employees.reduce((sum, e) => sum + (e.due || 0), 0);
+    let totalTxCount = transactionHistoryCloud.length;
+
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-expired').textContent = expired;
+    document.getElementById('stat-critical30').textContent = critical30;
+    document.getElementById('stat-highrisk').textContent = highrisk;
+    document.getElementById('stat-due').textContent = dueTotal.toLocaleString() + ' QAR';
+
+    const comingBadge = document.getElementById('coming-badge');
+    if (comingCount > 0) { comingBadge.textContent = comingCount; comingBadge.classList.remove('hidden'); }
+    else comingBadge.classList.add('hidden');
+
+    const dueBadge = document.getElementById('due-badge');
+    if (dueCount > 0) { dueBadge.textContent = dueCount; dueBadge.classList.add('hidden'); }
+    else dueBadge.classList.add('hidden');
+
+    const payBadge = document.getElementById('payhistory-badge');
+    if (totalTxCount > 0) { payBadge.textContent = totalTxCount; payBadge.classList.remove('hidden'); }
+    else payBadge.classList.add('hidden');
+
+    const renewalBadge = document.getElementById('renewal-badge');
+    if (renewalCount > 0) { renewalBadge.textContent = renewalCount; renewalBadge.classList.add('hidden'); }
+    else renewalBadge.classList.add('hidden');
+  }
+
+  function getFilteredEmployees() {
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
+    return employees.filter(e => {
+      const match = (e.qid||'').toLowerCase().includes(q) || (e.name||'').toLowerCase().includes(q) || (e.company||'').toLowerCase().includes(q);
+      if (!match) return false;
+
+      const d = getDaysRemaining(e.rpExDate);
+      if (activeFilter === 'expired' && (d === 999 || d >= 0)) return false;
+      if (activeFilter === 'critical30' && !(d !== 999 && d >= 0 && d <= 30)) return false;
+      if (activeFilter === 'highrisk' && !(d !== 999 && d < 0 && Math.abs(d) > 80)) return false;
+      if (activeFilter === 'due' && e.due <= 0) return false;
+      return true;
+    });
+  }
+
+  function renderCardHTML(e) {
+    const days = getDaysRemaining(e.rpExDate);
+    const boxStyle = getCardBoxStyle(days);
+    
+    let rawPhone = e.phone ? String(e.phone).trim() : '';
+    let phoneNumbers = rawPhone ? rawPhone.split(/[\s,]+/).filter(n => n.length > 0) : [];
+
+    let phoneHtml = '<span class="text-slate-500 italic">No phone</span>';
+    if (phoneNumbers.length > 0) {
+      phoneHtml = phoneNumbers.map(num => `
+        <div class="flex items-center justify-between gap-2 bg-slate-950/80 px-2 py-1 rounded border border-slate-800">
+          <span class="mono text-slate-200 font-bold">${num}</span>
+          <a href="tel:${num}" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shadow flex items-center gap-1 transition shrink-0" title="Call ${num}">📞 Call</a>
+        </div>
+      `).join('');
+    }
+
+    return `
+      <div class="${boxStyle} p-4 rounded-xl transition flex flex-col justify-between space-y-3">
+        <div>
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+              <h3 onclick="openEmployeeModal('${e.qid}')" class="font-bold text-slate-100 hover:text-gold-300 cursor-pointer text-sm">${e.name}</h3>
+              <span class="mono text-xs text-gold-400 font-semibold">QID: ${e.qid}</span>
+            </div>
+            <div>${getStatusBadge(days)}</div>
+          </div>
+
+          <div class="text-xs space-y-2 text-slate-300">
+            <div>
+              <div class="text-slate-400 mb-1">Phone:</div>
+              <div class="space-y-1">${phoneHtml}</div>
+            </div>
+            <div class="flex justify-between pt-1"><span>Company:</span> <strong class="text-right truncate max-w-[170px]" title="${e.company || '-'}">${e.company || '-'}</strong></div>
+            <div class="flex justify-between items-center bg-slate-950/70 p-1.5 rounded border border-yellow-500/40">
+              <span class="text-yellow-400 font-semibold">RP Expire:</span> 
+              <strong class="text-yellow-300 font-bold mono text-sm bg-yellow-500/10 px-2 py-0.5 rounded border border-yellow-500/30">${e.rpExDate || 'Not set'}</strong>
+            </div>
+            <div class="flex justify-between"><span>Coming Date:</span> <strong class="text-blue-400 font-bold">${e.commingDate || 'Not set'}</strong></div>
+          </div>
+
+          <div class="mt-3 p-2 rounded bg-dark-950 border border-slate-800 flex justify-between items-center text-xs">
+            <span class="text-slate-400">Balance Due:</span>
+            <span class="mono font-bold ${e.due > 0 ? 'text-red-400' : 'text-emerald-400'}">${e.due || 0} QAR</span>
+          </div>
+        </div>
+
+        <button onclick="openEmployeeModal('${e.qid}')" class="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-gold-400 text-xs font-bold rounded border border-gold-500/30">
+          👁️ Profile & Pay
+        </button>
+      </div>
+    `;
+  }
+
+  function renderDirectory() {
+    const list = getFilteredEmployees();
+    const grid = document.getElementById('employeeGrid');
+    document.getElementById('showing-count-text').textContent = `Showing ${list.length} of ${employees.length} staff`;
+    grid.innerHTML = list.length ? list.map(e => renderCardHTML(e)).join('') : `<div class="col-span-full gold-glass p-8 text-center text-slate-400">No records found.</div>`;
+  }
+
+  function renderComingList() {
+    const list = employees.filter(e => e.commingDate && String(e.commingDate).trim() !== '');
+    const grid = document.getElementById('comingListGrid');
+    grid.innerHTML = list.length ? list.map(e => renderCardHTML(e)).join('') : `<div class="col-span-full gold-glass p-8 text-center text-slate-400">No upcoming coming dates found.</div>`;
+  }
+
+  function renderCompanyList() {
+    const companies = ['ALL', ...new Set(employees.map(e => e.company || 'Unassigned'))];
+    document.getElementById('companyTabsContainer').innerHTML = companies.map(c => `
+      <button onclick="selectedCompanyFilter='${c}';renderCompanyList()" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${selectedCompanyFilter === c ? 'bg-gold-500 text-dark-950 border-gold-400' : 'bg-slate-900 text-slate-300 border-slate-800'}">${c}</button>
+    `).join('');
+
+    const filtered = selectedCompanyFilter === 'ALL' ? employees : employees.filter(e => (e.company||'Unassigned') === selectedCompanyFilter);
+    const compTotal = filtered.length;
+    const compExpired = filtered.filter(e => { const d = getDaysRemaining(e.rpExDate); return d !== 999 && d < 0; }).length;
+    
+    document.getElementById('comp-stat-total').textContent = compTotal;
+    document.getElementById('comp-stat-expired').textContent = compExpired;
+    document.getElementById('companyGrid').innerHTML = filtered.length ? filtered.map(e => renderCardHTML(e)).join('') : `<div class="col-span-full gold-glass p-8 text-center text-slate-400">No staff found for this company.</div>`;
+  }
+
+  function renderDueList() {
+    const list = employees.filter(e => (e.due || 0) > 0).sort((a, b) => (b.due || 0) - (a.due || 0));
+    const grid = document.getElementById('dueListGrid');
+    grid.innerHTML = list.length ? list.map(e => renderCardHTML(e)).join('') : `<div class="col-span-full gold-glass p-8 text-center text-slate-400">No due balances found. All accounts are clear!</div>`;
+  }
+
+  function renderPaymentHistoryList() {
+    let allTransactions = [...transactionHistoryCloud];
+    allTransactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    const grid = document.getElementById('payHistoryGrid');
+    grid.innerHTML = allTransactions.length ? allTransactions.map(tx => {
+      const emp = employees.find(e => String(e.qid) === String(tx.empQid || tx.qid));
+      return `
+        <div class="gold-glass p-4 rounded-xl border-l-4 border-emerald-500 flex flex-col justify-between space-y-2">
+          <div class="flex justify-between items-start">
+            <div>
+              <h4 class="font-bold text-white text-sm cursor-pointer hover:text-gold-300" onclick="openEmployeeModal('${tx.empQid || tx.qid}')">${emp ? emp.name : 'Staff'}</h4>
+              <span class="mono text-[11px] text-gold-400">QID: ${tx.empQid || tx.qid}</span>
+            </div>
+            <span class="px-2 py-0.5 rounded text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-700/50 mono">+${tx.amount} QAR</span>
+          </div>
+          <div class="text-xs text-slate-300 space-y-0.5">
+            <div><span>Note:</span> <strong class="text-slate-100">${tx.note || 'Deposit'}</strong></div>
+            <div><span>Company:</span> <span class="text-slate-400">${emp ? emp.company : '-'}</span></div>
+            <div class="text-[11px] text-slate-500 pt-1">Date: ${formatDisplayDate(tx.date)}</div>
+          </div>
+        </div>
+      `;
+    }).join('') : `<div class="col-span-full gold-glass p-8 text-center text-slate-400">No payment transaction history found.</div>`;
+  }
+
+  function downloadCompanyExcel() {
+    const filtered = selectedCompanyFilter === 'ALL' ? employees : employees.filter(e => (e.company||'Unassigned') === selectedCompanyFilter);
+    if (!filtered.length) return alert("No data to download!");
+
+    const compName = selectedCompanyFilter === 'ALL' ? 'All Companies' : selectedCompanyFilter;
+    const excelData = filtered.map((e, index) => ({
+      "SL": index + 1,
+      "QID": e.qid,
+      "Full Name": e.name,
+      "Company": e.company || '',
+      "Gender": e.gender || '',
+      "Nationality": e.nationality || '',
+      "DOB": e.dob || '',
+      "Phone": e.phone || '',
+      "RP Issue Date": e.rpIssueDate || '',
+      "RP Expire Date": e.rpExDate || '',
+      "Coming Date": e.commingDate || '',
+      "Total Fee (QAR)": e.total || 0,
+      "Paid (QAR)": e.pay || 0,
+      "Due (QAR)": e.due || 0,
+      "Note": e.note || ''
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(excelData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Company Report");
+    XLSX.writeFile(workbook, `Company_Report_${compName.replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`);
+  }
+
+  function downloadRenewalExcel() {
+    const pendingList = employees.filter(e => e.inRenewalReview);
+    const listToPrint = renewalSubTab === 'pending' ? pendingList : completedRenewals;
+
+    if (!listToPrint.length) return alert("No renewal data available to download!");
+
+    const excelData = listToPrint.map((item, index) => ({
+      "SL": index + 1,
+      "QID": item.qid,
+      "Name": item.name,
+      "Company": item.company || '',
+      "RP Expire Date": item.rpExDate || '',
+      "Paid (QAR)": item.pay || 0,
+      "Due (QAR)": item.due || 0,
+      "Flagged / Approved Date": formatDisplayDate(item.renewalRequestedDate || item.doneDate || '')
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(excelData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, renewalSubTab === 'pending' ? "Pending Renewals" : "Renewal History");
+    XLSX.writeFile(workbook, `Renewal_Report_${renewalSubTab}_${new Date().toISOString().split('T')[0]}.xlsx`);
+  }
+
+  function switchRenewalSubTab(sub) {
+    renewalSubTab = sub;
+    const btnPending = document.getElementById('ren-subtab-pending');
+    const btnHistory = document.getElementById('ren-subtab-history');
+
+    if (sub === 'pending') {
+      btnPending.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition bg-gold-500 text-dark-950 shadow";
+      btnHistory.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white";
+    } else {
+      btnHistory.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow";
+      btnPending.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white";
+    }
+    renderRenewalList();
+  }
+
+  function renderRenewalList() {
+    const pendingList = employees.filter(e => e.inRenewalReview);
+    const filterDate = document.getElementById('ren-filter-date') ? document.getElementById('ren-filter-date').value : '';
+
+    document.getElementById('ren-stat-pending').textContent = pendingList.length;
+    document.getElementById('ren-stat-history').textContent = completedRenewals.length;
+    document.getElementById('ren-badge-pending').textContent = pendingList.length;
+    document.getElementById('ren-badge-history').textContent = completedRenewals.length;
+
+    const grid = document.getElementById('renewalQueueGrid');
+
+    if (renewalSubTab === 'pending') {
+      let filteredPending = pendingList;
+      if (filterDate) {
+        filteredPending = pendingList.filter(e => String(e.renewalRequestedDate).includes(filterDate) || e.rpExDate === filterDate);
+      }
+
+      grid.innerHTML = filteredPending.length ? filteredPending.map(e => {
+        const days = getDaysRemaining(e.rpExDate);
+        let rawDate = e.renewalRequestedDate || '';
+        let displayDate = formatDisplayDate(rawDate);
+        let reqDateHtml = displayDate ? `📅 Flagged Date: <strong class="text-yellow-300">${displayDate}</strong>` : '';
+        const paidAmt = e.pay || 0;
+        const dueAmt = e.due || 0;
+
+        return `
+          <div class="gold-glass p-4 rounded-xl border-l-4 border-yellow-500 space-y-3 shadow-lg">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="font-bold text-white text-base cursor-pointer hover:text-gold-300" onclick="openEmployeeModal('${e.qid}')">${e.name}</h4>
+                  <span class="mono text-xs text-gold-400 font-semibold bg-slate-900 px-2 py-0.5 rounded border border-slate-700">QID: ${e.qid}</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">Company: <strong class="text-slate-200">${e.company || '-'}</strong>${reqDateHtml ? ' • ' + reqDateHtml : ''}</p>
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap">
+                <button onclick="approveRenewalWithPassword('${e.qid}')" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg transition shadow flex items-center gap-1">
+                  ✅ Approve (+1 Yr)
+                </button>
+                <button onclick="cancelRenewalWithPassword('${e.qid}')" class="px-3 py-2 bg-red-950 hover:bg-red-900 text-red-300 border border-red-700/60 font-bold text-xs rounded-lg transition">
+                  ❌ Cancel / Reject
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs pt-1 border-t border-slate-800/80">
+              <div class="bg-slate-950/90 p-2 rounded-lg border border-yellow-500/40">
+                <span class="text-slate-400 block text-[10px] font-semibold uppercase">⏰ RP Expire Status</span>
+                <div class="flex items-center justify-between mt-1">
+                  <strong class="text-yellow-300 mono font-bold">${e.rpExDate || '-'}</strong>
+                  ${getStatusBadge(days)}
+                </div>
+              </div>
+
+              <div class="bg-slate-950/90 p-2 rounded-lg border border-emerald-500/40">
+                <span class="text-slate-400 block text-[10px] font-semibold uppercase">💰 Total Paid</span>
+                <div class="text-base font-black text-emerald-400 mono mt-0.5">${paidAmt.toLocaleString()} QAR</div>
+              </div>
+
+              <div class="bg-slate-950/90 p-2 rounded-lg border ${dueAmt > 0 ? 'border-red-500/40' : 'border-slate-700'}">
+                <span class="text-slate-400 block text-[10px] font-semibold uppercase">🔴 Balance Due</span>
+                <div class="text-base font-black ${dueAmt > 0 ? 'text-red-400' : 'text-emerald-400'} mono mt-0.5">${dueAmt.toLocaleString()} QAR</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div class="gold-glass p-8 text-center text-slate-400">No pending renewals matching criteria.</div>`;
+
+    } else {
+      let filteredHistory = completedRenewals;
+      if (filterDate) {
+        filteredHistory = completedRenewals.filter(h => String(h.doneDate).includes(filterDate) || h.rpExDate === filterDate);
+      }
+
+      grid.innerHTML = filteredHistory.length ? filteredHistory.map(h => `
+        <div class="gold-glass p-4 rounded-xl border-l-4 border-emerald-500 space-y-2">
+          <div class="flex justify-between items-start">
+            <div>
+              <h4 class="font-bold text-white text-sm">${h.name} (QID: ${h.qid})</h4>
+              <p class="text-xs text-slate-400">Company: ${h.company || '-'} • Approved Date: <strong class="text-emerald-400">${formatDisplayDate(h.doneDate)}</strong></p>
+            </div>
+            <span class="px-2.5 py-1 rounded bg-emerald-950 text-emerald-400 border border-emerald-700/50 text-xs font-bold">✅ Extended to: ${h.rpExDate}</span>
+          </div>
+          <div class="text-xs text-slate-300 flex justify-between bg-slate-950 p-2 rounded border border-slate-800">
+            <span>Paid: <strong class="text-emerald-400 mono">${(h.pay || 0)} QAR</strong></span>
+            <span>Due: <strong class="text-red-400 mono">${(h.due || 0)} QAR</strong></span>
+          </div>
+        </div>
+      `).join('') : `<div class="gold-glass p-8 text-center text-slate-400">No approved renewal history found.</div>`;
+    }
+  }
+
+  function switchMainTab(tabName) {
+    currentTab = tabName;
+    ['directory', 'coming', 'company', 'due', 'payhistory', 'renewal'].forEach(t => {
+      const sec = document.getElementById(`sec-${t}`);
+      const btn = document.getElementById(`tab-btn-${t}`);
+      if (sec) sec.classList.toggle('hidden', t !== tabName);
+      if (btn) {
+        if (t === tabName) {
+          btn.className = "px-3 py-2 rounded-lg font-bold text-xs transition bg-gradient-to-r from-gold-600 to-gold-500 text-dark-950 shadow whitespace-nowrap";
+        } else {
+          btn.className = (t === 'renewal') 
+            ? "px-3 py-2 rounded-lg font-bold text-xs text-yellow-400 hover:bg-yellow-500/10 transition whitespace-nowrap border border-yellow-500/30"
+            : "px-3 py-2 rounded-lg font-bold text-xs text-slate-400 hover:text-white transition whitespace-nowrap";
+        }
+      }
+    });
+    renderApp();
+  }
+
+  function promptRenewalPassword() {
+    if (prompt("Enter Password for Renewal Review:") === "SFBD") {
+      switchMainTab('renewal');
+    } else {
+      alert("Access Denied.");
+    }
+  }
+
+  function openEmployeeModal(qid, isLiveRefresh = false) {
+    const emp = employees.find(e => String(e.qid) === String(qid));
+    if (!emp) return;
+
+    activeEmployeeQid = String(qid);
+    document.getElementById('m-name').textContent = emp.name;
+    document.getElementById('m-qid').textContent = emp.qid;
+    document.getElementById('m-company').textContent = emp.company || '-';
+    document.getElementById('m-status-badge').innerHTML = getStatusBadge(getDaysRemaining(emp.rpExDate));
+
+    if (!isLiveRefresh) {
+      document.getElementById('m-input-name').value = emp.name || '';
+      
+      if (emp.company && !customCompanies.includes(String(emp.company).trim())) {
+        customCompanies.push(String(emp.company).trim());
+      }
+      populateCompanyDropdowns(emp.company || '');
+
+      // Lock Company Field by default if already saved
+      const selectEl = document.getElementById('m-input-company');
+      const addBtn = document.getElementById('m-add-comp-btn');
+      const unlockBtn = document.getElementById('m-unlock-company-btn');
+
+      if (emp.company && String(emp.company).trim() !== '') {
+        selectEl.disabled = true;
+        if (addBtn) addBtn.disabled = true;
+        if (unlockBtn) {
+          unlockBtn.classList.remove('hidden');
+          unlockBtn.disabled = false;
+          unlockBtn.textContent = "🔒 Unlock to Edit";
+          unlockBtn.className = "text-[10px] text-amber-400 hover:text-amber-300 font-bold bg-amber-950/60 px-2 py-0.5 rounded border border-amber-600/40";
+        }
+      } else {
+        selectEl.disabled = false;
+        if (addBtn) addBtn.disabled = false;
+        if (unlockBtn) unlockBtn.classList.add('hidden');
+      }
+
+      document.getElementById('m-input-gender').value = emp.gender || 'Male';
+      document.getElementById('m-input-nation').value = emp.nationality || '';
+      document.getElementById('m-input-dob').value = emp.dob || '';
+      document.getElementById('m-input-phone').value = emp.phone || '';
+      document.getElementById('m-input-issue').value = emp.rpIssueDate || '';
+      document.getElementById('m-input-expire').value = emp.rpExDate || '';
+      document.getElementById('m-input-coming').value = emp.commingDate || '';
+      document.getElementById('m-input-note').value = emp.note || '';
+
+      document.getElementById('m-file-qid').value = '';
+      document.getElementById('m-file-passport').value = '';
+      document.getElementById('m-file-doc1').value = '';
+      document.getElementById('m-file-doc2').value = '';
+      document.getElementById('m-doc1-name').value = emp.otherDoc1Url ? (emp.otherDoc1Name || '') : '';
+      document.getElementById('m-doc2-name').value = emp.otherDoc2Url ? (emp.otherDoc2Name || '') : '';
+    }
+
+    document.getElementById('m-view-qid-btn').innerHTML = emp.qidCardUrl 
+      ? `<button type="button" onclick="openDocPreview('${emp.qidCardUrl}', 'QID Card - ${emp.name}')" class="px-2 py-0.5 bg-emerald-950 text-emerald-400 border border-emerald-700/50 rounded text-[10px] font-bold">👁️ View QID</button>` 
+      : `<span class="text-[10px] text-slate-500">Not uploaded</span>`;
+
+    document.getElementById('m-view-passport-btn').innerHTML = emp.passportUrl 
+      ? `<button type="button" onclick="openDocPreview('${emp.passportUrl}', 'Passport - ${emp.name}')" class="px-2 py-0.5 bg-emerald-950 text-emerald-400 border border-emerald-700/50 rounded text-[10px] font-bold">👁️ View Passport</button>` 
+      : `<span class="text-[10px] text-slate-500">Not uploaded</span>`;
+
+    document.getElementById('m-view-doc1-btn').innerHTML = emp.otherDoc1Url 
+      ? `<button type="button" onclick="openDocPreview('${emp.otherDoc1Url}', '${(emp.otherDoc1Name || 'Document 1').replace(/'/g, "\\'")} - ${emp.name}')" class="px-2 py-0.5 bg-blue-950 text-blue-400 border border-blue-700/50 rounded text-[10px] font-bold">👁️ ${emp.otherDoc1Name || 'View Doc 1'}</button>` 
+      : `<span class="text-[10px] text-slate-500">Not uploaded</span>`;
+
+    document.getElementById('m-view-doc2-btn').innerHTML = emp.otherDoc2Url 
+      ? `<button type="button" onclick="openDocPreview('${emp.otherDoc2Url}', '${(emp.otherDoc2Name || 'Document 2').replace(/'/g, "\\'")} - ${emp.name}')" class="px-2 py-0.5 bg-blue-950 text-blue-400 border border-blue-700/50 rounded text-[10px] font-bold">👁️ ${emp.otherDoc2Name || 'View Doc 2'}</button>` 
+      : `<span class="text-[10px] text-slate-500">Not uploaded</span>`;
+
+    document.getElementById('m-input-total').value = emp.total || 0;
+    document.getElementById('m-ledger-total').textContent = (emp.total || 0) + ' QAR';
+    document.getElementById('m-ledger-pay').textContent = (emp.pay || 0) + ' QAR';
+    document.getElementById('m-ledger-due').textContent = (emp.due || 0) + ' QAR';
+
+    const flagBtnContainer = document.getElementById('m-flag-renewal-container');
+    if (emp.inRenewalReview) {
+      let rawD = emp.renewalRequestedDate || '';
+      let displayD = formatDisplayDate(rawD);
+      flagBtnContainer.innerHTML = `
+        <div class="p-2 bg-yellow-950/90 rounded border border-yellow-500/60 text-center space-y-1">
+          <span class="px-2 py-0.5 rounded text-[11px] font-black bg-yellow-500 text-dark-950 inline-block uppercase tracking-wider">
+            ⏳ IN REVIEW
+          </span>
+          ${displayD ? `<div class="text-[10px] text-yellow-300 font-mono">Flagged: ${displayD}</div>` : ''}
+        </div>
+      `;
+    } else {
+      flagBtnContainer.innerHTML = `
+        <button onclick="flagForRenewalWithPassword()" id="btn-toggle-review" class="w-full py-1.5 bg-yellow-950/80 text-yellow-300 font-bold rounded border border-yellow-700/50">
+          🔒 Flag for Renewal (Requires Password)
+        </button>
+      `;
+    }
+
+    renderHistoryLogs(emp);
+    if (!isLiveRefresh) {
+      document.getElementById('employeeModal').classList.remove('hidden');
+    }
+  }
+
+  function renderHistoryLogs(emp) {
+    const histEl = document.getElementById('m-pay-history');
+    histEl.innerHTML = (emp.history && emp.history.length) ? emp.history.map(h => `
+      <div class="bg-slate-950 p-2 rounded border border-slate-800 text-[11px] flex justify-between">
+        <div><strong>${h.note}</strong> <br><span class="text-slate-500">${formatDisplayDate(h.date)}</span></div>
+        <span class="font-bold text-emerald-400">+${h.amount} QAR</span>
+      </div>
+    `).join('') : `<div class="text-slate-500 italic">No history logs found.</div>`;
+  }
+
+  async function saveProfileChanges() {
+    const emp = employees.find(e => String(e.qid) === String(activeEmployeeQid));
+    if (!emp) return;
+
+    const saveBtn = document.getElementById('m-save-btn');
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = "⏳ Uploading & Saving...";
+    }
+
+    emp.name = document.getElementById('m-input-name').value.trim();
+    emp.company = document.getElementById('m-input-company').value.trim();
+    emp.gender = document.getElementById('m-input-gender').value;
+    emp.nationality = document.getElementById('m-input-nation').value.trim();
+    emp.dob = document.getElementById('m-input-dob').value;
+    emp.phone = document.getElementById('m-input-phone').value.trim();
+    emp.rpIssueDate = document.getElementById('m-input-issue').value;
+    emp.rpExDate = document.getElementById('m-input-expire').value;
+    const oldComing = emp.commingDate;
+    emp.commingDate = document.getElementById('m-input-coming').value;
+    emp.note = document.getElementById('m-input-note').value.trim();
+
+    const qidFile = document.getElementById('m-file-qid').files[0];
+    const passFile = document.getElementById('m-file-passport').files[0];
+    const doc1File = document.getElementById('m-file-doc1').files[0];
+    const doc2File = document.getElementById('m-file-doc2').files[0];
+
+    const filesPayload = {};
+    if (qidFile) filesPayload.qidCard = { data: await readFileAsBase64(qidFile) };
+    if (passFile) filesPayload.passport = { data: await readFileAsBase64(passFile) };
+    if (doc1File) filesPayload.otherDoc1 = { data: await readFileAsBase64(doc1File), customName: document.getElementById('m-doc1-name').value.trim() };
+    if (doc2File) filesPayload.otherDoc2 = { data: await readFileAsBase64(doc2File), customName: document.getElementById('m-doc2-name').value.trim() };
+
+    if (emp.commingDate && emp.commingDate !== oldComing && emp.phone) {
+      const msg = `📅 *Appointment / Coming Date Notice*\n\nHello *${emp.name}*,\nQID: *${emp.qid}*\n\nYour coming/appointment date has been scheduled for:\n🗓️ *${emp.commingDate}*\n\nPlease be on time.\n\n_Regards,\nSFBD Management_`;
+      sendGreenApiWhatsApp(emp.phone, msg);
+    }
+
+    await postToSheet('addOrUpdate', { employee: emp, files: filesPayload });
+
+    // Re-lock company field after saving
+    const selectEl = document.getElementById('m-input-company');
+    const addBtn = document.getElementById('m-add-comp-btn');
+    const unlockBtn = document.getElementById('m-unlock-company-btn');
+    if (emp.company && emp.company.trim() !== '') {
+      selectEl.disabled = true;
+      if (addBtn) addBtn.disabled = true;
+      if (unlockBtn) {
+        unlockBtn.classList.remove('hidden');
+        unlockBtn.disabled = false;
+        unlockBtn.textContent = "🔒 Unlock to Edit";
+        unlockBtn.className = "text-[10px] text-amber-400 hover:text-amber-300 font-bold bg-amber-950/60 px-2 py-0.5 rounded border border-amber-600/40";
+      }
+    }
+
+    document.getElementById('m-file-qid').value = '';
+    document.getElementById('m-file-passport').value = '';
+    document.getElementById('m-file-doc1').value = '';
+    document.getElementById('m-file-doc2').value = '';
+
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "💾 Save Changes";
+    }
+  }
+
+  function flagForRenewalWithPassword() {
+    if (prompt("Enter Password to Flag for Renewal:") === "SFBD") {
+      const emp = employees.find(e => String(e.qid) === String(activeEmployeeQid));
+      if (!emp) return;
+      
+      const customFormattedNow = formatCustomDateTime(new Date());
+
+      emp.qidStatus = customFormattedNow;
+      emp.renewStatus = customFormattedNow;
+      emp.inRenewalReview = true;
+      emp.renewalRequestedDate = customFormattedNow;
+
+      if (emp.phone) {
+        sendGreenApiWhatsApp(emp.phone, `🔒 *QID Renewal Review*\nHello *${emp.name}* (QID: *${emp.qid}*), your record has been submitted for QID renewal review.`);
+      }
+
+      postToSheet('addOrUpdate', { employee: emp });
+      alert("Flagged for Renewal successfully!");
+      openEmployeeModal(emp.qid, true);
+    } else alert("Wrong Password!");
+  }
+
+  function deleteEmployeeWithPassword() {
+    if (prompt("Enter Password to Cancel/Delete Employee Record:") === "SFBD") {
+      const qid = activeEmployeeQid;
+      if (!qid) return;
+      postToSheet('delete', { qid: qid });
+      alert("Employee record deleted successfully!");
+    } else {
+      alert("Wrong Password! Access Denied.");
+    }
+  }
+
+  function approveRenewalWithPassword(qid) {
+    if (prompt("Enter Password to Approve Extension:") === "SFBD") {
+      const emp = employees.find(e => String(e.qid) === String(qid));
+      if (!emp) return;
+      let curr = emp.rpExDate ? new Date(emp.rpExDate) : new Date();
+      if (isNaN(curr.getTime())) curr = new Date();
+      curr.setFullYear(curr.getFullYear() + 1);
+      
+      const year = curr.getFullYear();
+      const month = String(curr.getMonth() + 1).padStart(2, '0');
+      const day = String(curr.getDate()).padStart(2, '0');
+      const customFormattedNow = formatCustomDateTime(new Date());
+
+      emp.rpExDate = `${year}-${month}-${day}`;
+      emp.qidStatus = '';
+      emp.renewStatus = '';
+      emp.inRenewalReview = false;
+      emp.renewalRequestedDate = '';
+
+      const renewRecord = {
+        qid: emp.qid,
+        name: emp.name,
+        company: emp.company,
+        rpExDate: emp.rpExDate,
+        pay: emp.pay,
+        due: emp.due,
+        doneDate: customFormattedNow
+      };
+
+      if (emp.phone) {
+        sendGreenApiWhatsApp(emp.phone, `✅ *RP Renewed Successfully*\n\nHello *${emp.name}*,\nQID: *${emp.qid}*\n\nYour RP has been extended for 1 year.\nNew Expiry Date: *${emp.rpExDate}*.\n\n_Regards,\nSFBD Management_`);
+      }
+
+      postToSheet('addRenewHistory', { ...renewRecord, employee: emp });
+      alert(`Extension approved for ${emp.name}! New RP Expire: ${emp.rpExDate}`);
+    } else alert("Wrong Password!");
+  }
+
+  function cancelRenewalWithPassword(qid) {
+    if (prompt("Enter Password to Cancel/Reject Renewal:") === "SFBD") {
+      const emp = employees.find(e => String(e.qid) === String(qid));
+      if (!emp) return;
+      emp.qidStatus = '';
+      emp.renewStatus = '';
+      emp.inRenewalReview = false;
+      emp.renewalRequestedDate = '';
+      postToSheet('addOrUpdate', { employee: emp });
+      alert(`Renewal review cancelled for ${emp.name}.`);
+    } else alert("Wrong Password!");
+  }
+
+  function addPaymentTransaction() {
+    const emp = employees.find(e => String(e.qid) === String(activeEmployeeQid));
+    const amt = parseFloat(document.getElementById('pay-amount').value);
+    const note = document.getElementById('pay-note').value.trim() || 'Deposit';
+    if (!amt || amt <= 0) return alert("Enter valid amount");
+
+    emp.pay += amt;
+    emp.due = Math.max(0, emp.total - emp.pay);
+    const customFormattedNow = formatCustomDateTime(new Date());
+    const tx = { qid: emp.qid, date: customFormattedNow, amount: amt, note: note };
+
+    document.getElementById('pay-amount').value = '';
+    document.getElementById('pay-note').value = '';
+
+    if (emp.phone) {
+      let attachText = "";
+      if (emp.qidCardUrl) attachText += `\n🪪 QID Card: ${emp.qidCardUrl}`;
+      if (emp.passportUrl) attachText += `\n🛂 Passport: ${emp.passportUrl}`;
+      if (emp.otherDoc1Url) attachText += `\n📄 ${emp.otherDoc1Name || 'Doc 1'}: ${emp.otherDoc1Url}`;
+
+      const smsText = `🧾 *Payment Receipt / Confirmation*\n\nHello *${emp.name}*,\nQID: *${emp.qid}*\n\nWe have received your payment successfully!\n\n💵 *Paid Amount:* +${amt} QAR\n📝 *Note:* ${note}\n🔴 *Remaining Due:* ${emp.due} QAR\n📅 *Date:* ${formatDisplayDate(customFormattedNow)}${attachText}\n\nThank you for your payment!\n_Regards,\nSFBD Management_`;
+      
+      sendGreenApiWhatsApp(emp.phone, smsText);
+    }
+
+    postToSheet('addTransaction', { qid: emp.qid, date: tx.date, amount: tx.amount, note: tx.note, employee: emp });
+  }
+
+  function clearAllPaymentWithPassword() {
+    if (prompt("Enter Password to Reset Ledger:") === "SFBD") {
+      const emp = employees.find(e => String(e.qid) === String(activeEmployeeQid));
+      emp.total = 0; emp.pay = 0; emp.due = 0;
+      const customFormattedNow = formatCustomDateTime(new Date());
+      postToSheet('addTransaction', { qid: emp.qid, date: customFormattedNow, amount: 0, note: 'Reset', employee: emp });
+    } else alert("Access Denied.");
+  }
+
+  function updateTotalFee() {
+    const emp = employees.find(e => String(e.qid) === String(activeEmployeeQid));
+    emp.total = parseFloat(document.getElementById('m-input-total').value) || 0;
+    emp.due = Math.max(0, emp.total - emp.pay);
+    
+    document.getElementById('m-input-total').value = '';
+    postToSheet('addOrUpdate', { employee: emp });
+  }
+
+  function openAddEmployeeModal() {
+    populateCompanyDropdowns();
+    document.getElementById('add-file-qid').value = '';
+    document.getElementById('add-file-passport').value = '';
+    document.getElementById('add-file-doc1').value = '';
+    document.getElementById('add-file-doc2').value = '';
+    document.getElementById('add-doc1-name').value = '';
+    document.getElementById('add-doc2-name').value = '';
+    document.getElementById('addEmployeeModal').classList.remove('hidden');
+  }
+
+  async function handleCreateEmployee(e) {
+    e.preventDefault();
+    const submitBtn = document.getElementById('add-submit-btn');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "⏳ Uploading & Creating...";
+    }
+
+    const newEmp = {
+      qid: document.getElementById('add-qid').value.trim(),
+      name: document.getElementById('add-name').value.trim(),
+      company: document.getElementById('add-company').value.trim(),
+      gender: document.getElementById('add-gender').value,
+      nationality: document.getElementById('add-nation').value.trim(),
+      dob: document.getElementById('add-dob').value,
+      phone: document.getElementById('add-phone').value.trim(),
+      rpIssueDate: document.getElementById('add-issue').value,
+      rpExDate: document.getElementById('add-expire').value,
+      commingDate: document.getElementById('add-coming').value,
+      note: document.getElementById('add-note').value.trim(),
+      total: parseFloat(document.getElementById('add-total').value) || 0, 
+      pay: 0, 
+      due: parseFloat(document.getElementById('add-total').value) || 0,
+      history: []
+    };
+
+    const qidFile = document.getElementById('add-file-qid').files[0];
+    const passFile = document.getElementById('add-file-passport').files[0];
+    const doc1File = document.getElementById('add-file-doc1').files[0];
+    const doc2File = document.getElementById('add-file-doc2').files[0];
+
+    const filesPayload = {};
+    if (qidFile) filesPayload.qidCard = { data: await readFileAsBase64(qidFile) };
+    if (passFile) filesPayload.passport = { data: await readFileAsBase64(passFile) };
+    if (doc1File) filesPayload.otherDoc1 = { data: await readFileAsBase64(doc1File), customName: document.getElementById('add-doc1-name').value.trim() };
+    if (doc2File) filesPayload.otherDoc2 = { data: await readFileAsBase64(doc2File), customName: document.getElementById('add-doc2-name').value.trim() };
+
+    await postToSheet('addOrUpdate', { employee: newEmp, files: filesPayload });
+
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Create Record in Database";
+    }
+    e.target.reset();
+    closeModal('addEmployeeModal');
+  }
+
+  function updateSyncStatus(text, dotColorClass) {
+    document.getElementById('syncStatus').innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColorClass} animate-pulse"></span> ${text}`;
+  }
+  function setFilter(f) { activeFilter = f; renderApp(); }
+  function closeModal(id) { 
+    document.getElementById(id).classList.add('hidden'); 
+    if(id === 'employeeModal') activeEmployeeQid = null;
+  }
+</script>
+</body>
+</html>

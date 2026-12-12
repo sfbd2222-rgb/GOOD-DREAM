@@ -277,11 +277,23 @@
       <div id="comingListGrid"></div>
     </section>
 
-    <!-- COMPANY TAB -->
+    <!-- COMPANY TAB (UPDATED WITH EASY SEARCHABLE DROPDOWN) -->
     <section id="sec-company" class="hidden space-y-4">
-      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 gold-glass p-4 rounded-xl border border-gold-500/30">
-        <div id="companyTabsContainer" class="flex items-center gap-2 overflow-x-auto pb-1 w-full md:w-auto"></div>
-        <button onclick="downloadCompanyExcel()" class="px-4 py-2 bg-gradient-to-r from-gold-600 to-gold-500 text-dark-950 font-bold text-xs rounded-xl shadow whitespace-nowrap flex items-center gap-1.5">
+      <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 gold-glass p-4 rounded-xl border border-gold-500/30">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 max-w-2xl">
+          <div class="flex-1">
+            <label class="text-[10px] font-bold text-gold-400 uppercase block mb-1">🏢 Select Company from Dropdown</label>
+            <select id="companyFilterDropdown" onchange="onCompanyDropdownSelected(this.value)" class="w-full bg-slate-950 border border-gold-500/40 rounded-xl px-3 py-2.5 text-xs text-white font-bold focus:border-gold-400 focus:outline-none">
+              <option value="ALL">🌐 All Companies</option>
+            </select>
+          </div>
+          <div class="sm:w-52">
+            <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">⚡ Quick Filter Dropdown</label>
+            <input type="text" id="companyDropdownSearch" oninput="rebuildCompanyDropdownOptions(this.value)" placeholder="Type to filter list..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 focus:border-gold-500 focus:outline-none">
+          </div>
+        </div>
+
+        <button onclick="downloadCompanyExcel()" class="px-4 py-2.5 bg-gradient-to-r from-gold-600 to-gold-500 text-dark-950 font-bold text-xs rounded-xl shadow whitespace-nowrap flex items-center justify-center gap-1.5 self-end">
           📊 Export Company Excel
         </button>
       </div>
@@ -424,9 +436,7 @@
         </button>
       </div>
 
-      <!-- ===================================================================== -->
-      <!-- MODE A: BULK QID UPDATE (MERGED QID PDF -> NAME, QID & DOB BY QID)   -->
-      <!-- ===================================================================== -->
+      <!-- MODE A: BULK QID UPDATE -->
       <div id="mgr-panel-bulkqid" class="space-y-4">
         <div class="gold-glass p-5 rounded-xl border border-gold-500/30 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-2">
@@ -436,7 +446,7 @@
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
             <div class="md:col-span-2">
-              <label class="text-xs text-slate-300 font-bold block mb-1.5">Select Merged QID PDF (e.g. QID_2026_12_12_Formatted.pdf) or Card Images *</label>
+              <label class="text-xs text-slate-300 font-bold block mb-1.5">Select Merged QID PDF or Card Images *</label>
               <input type="file" id="mgr-bulkqid-file" accept=".pdf,image/*" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-300 file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-gold-500 file:text-dark-950 hover:file:bg-gold-400">
             </div>
 
@@ -463,9 +473,7 @@
         </div>
       </div>
 
-      <!-- ===================================================================== -->
-      <!-- MODE B: SPONSOR LIST AUDIT & SPAM BOX                                 -->
-      <!-- ===================================================================== -->
+      <!-- MODE B: SPONSOR LIST AUDIT & SPAM BOX -->
       <div id="mgr-panel-sponsor" class="hidden space-y-5">
         <div class="gold-glass p-5 rounded-xl border border-slate-800 space-y-4">
           <h3 class="text-xs font-black text-gold-400 uppercase tracking-wider border-b border-slate-800 pb-2">📤 Step 1: Monthly Sponsor List Upload & AI Analysis</h3>
@@ -839,7 +847,6 @@
   let countdownTimerInterval = null;
   let isSyncing = false;
 
-  // Normalize DD/MM/YYYY or DD-MM-YYYY or YYYY-MM-DD into YYYY-MM-DD for <input type="date"> and clean storage
   function normalizeDateToISO(rawDate) {
     if (!rawDate) return '';
     const s = String(rawDate).trim();
@@ -1032,9 +1039,6 @@
     });
   }
 
-  // ===========================================================================
-  // BULK QID UPDATE: EXTRACT NAME, QID & DOB FROM MERGED QID PDF
-  // ===========================================================================
   async function runBulkQidPdfExtraction() {
     const apiKey = localStorage.getItem('sfbd_gemini_api_key') || document.getElementById('geminiApiKeyInput').value.trim();
     if (!apiKey) {
@@ -1067,8 +1071,8 @@ Return ONLY a valid JSON array of objects (no markdown fences).
 Each object must contain:
 {
   "qid": "11-digit ID.No / QID digits only as string",
-  "name": "English full name from Name field in UPPERCASE (e.g. MD JAKIR HOSSAIN ABDUR RAHIM)",
-  "dob": "D.O.B. / Date of Birth in YYYY-MM-DD format (convert DD/MM/YYYY like 01/01/1993 to 1993-01-01)",
+  "name": "English full name from Name field in UPPERCASE",
+  "dob": "D.O.B. / Date of Birth in YYYY-MM-DD format (convert DD/MM/YYYY to YYYY-MM-DD)",
   "nationality": "Nationality in UPPERCASE if present",
   "gender": "Male or Female",
   "rpExDate": "Expiry date in YYYY-MM-DD format if present"
@@ -1314,9 +1318,6 @@ Each object must contain:
     renderBulkQidUpdateList();
   }
 
-  // ===========================================================================
-  // SPONSOR LIST VERIFICATION & SPAM BOX
-  // ===========================================================================
   async function runGeminiSponsorVerification() {
     const apiKey = localStorage.getItem('sfbd_gemini_api_key') || document.getElementById('geminiApiKeyInput').value.trim();
     if (!apiKey) {
@@ -2154,6 +2155,31 @@ Each object must follow this exact schema:
     }
   }
 
+  // Merge cloud employee data without wiping newly uploaded local doc URLs before sheet finishes indexing
+  function mergeEmployeeWithCache(cloudEmp) {
+    const localEmp = employees.find(e => String(e.qid).trim() === String(cloudEmp.qid).trim());
+    const qStatus = cloudEmp.qidStatus ? String(cloudEmp.qidStatus).trim() : '';
+    const rStatus = cloudEmp.renewStatus ? String(cloudEmp.renewStatus).trim() : '';
+
+    return {
+      ...(localEmp || {}),
+      ...cloudEmp,
+      company: cloudEmp.company ? String(cloudEmp.company).trim() : (localEmp?.company || ''),
+      dob: normalizeDateToISO(cloudEmp.dob || '') || (localEmp?.dob || ''),
+      rpIssueDate: normalizeDateToISO(cloudEmp.rpIssueDate || '') || (localEmp?.rpIssueDate || ''),
+      rpExDate: normalizeDateToISO(cloudEmp.rpExDate || '') || (localEmp?.rpExDate || ''),
+      commingDate: normalizeDateToISO(cloudEmp.commingDate || '') || (localEmp?.commingDate || ''),
+      qidCardUrl: cloudEmp.qidCardUrl || localEmp?.qidCardUrl || '',
+      passportUrl: cloudEmp.passportUrl || localEmp?.passportUrl || '',
+      otherDoc1Url: cloudEmp.otherDoc1Url || localEmp?.otherDoc1Url || '',
+      otherDoc1Name: cloudEmp.otherDoc1Name || localEmp?.otherDoc1Name || '',
+      otherDoc2Url: cloudEmp.otherDoc2Url || localEmp?.otherDoc2Url || '',
+      otherDoc2Name: cloudEmp.otherDoc2Name || localEmp?.otherDoc2Name || '',
+      inRenewalReview: (qStatus !== '' || rStatus !== ''),
+      renewalRequestedDate: qStatus !== '' ? qStatus : rStatus
+    };
+  }
+
   async function silentBackgroundSync(isManual = false) {
     if (!API_URL || isSyncing) return;
     isSyncing = true;
@@ -2172,20 +2198,7 @@ Each object must follow this exact schema:
           if (Array.isArray(raw.renewHistory)) completedRenewals = raw.renewHistory;
         }
 
-        const newEmployees = rawEmp.map(item => {
-          const qStatus = item.qidStatus ? String(item.qidStatus).trim() : '';
-          const rStatus = item.renewStatus ? String(item.renewStatus).trim() : '';
-          return {
-            ...item,
-            company: item.company ? String(item.company).trim() : '',
-            dob: normalizeDateToISO(item.dob || ''),
-            rpIssueDate: normalizeDateToISO(item.rpIssueDate || ''),
-            rpExDate: normalizeDateToISO(item.rpExDate || ''),
-            commingDate: normalizeDateToISO(item.commingDate || ''),
-            inRenewalReview: (qStatus !== '' || rStatus !== ''),
-            renewalRequestedDate: qStatus !== '' ? qStatus : rStatus
-          };
-        });
+        const newEmployees = rawEmp.map(item => mergeEmployeeWithCache(item));
 
         const oldHash = JSON.stringify(employees) + JSON.stringify(transactionHistoryCloud);
         const newHash = JSON.stringify(newEmployees) + JSON.stringify(transactionHistoryCloud);
@@ -2218,6 +2231,7 @@ Each object must follow this exact schema:
     });
     saveCacheToLocal();
     populateCompanyDropdowns();
+    rebuildCompanyDropdownOptions(document.getElementById('companyDropdownSearch')?.value || '');
   }
 
   function populateCompanyDropdowns(selectedValModal = '', selectedValAdd = '') {
@@ -2302,6 +2316,7 @@ Each object must follow this exact schema:
           selectId === 'm-input-company' ? registeredName : '',
           selectId === 'add-company' ? registeredName : ''
         );
+        rebuildCompanyDropdownOptions(document.getElementById('companyDropdownSearch')?.value || '');
         const matchedVal = findMatchingSelectOptionValue(selectEl, registeredName);
         if (matchedVal) selectEl.value = matchedVal;
         showToast(`Company "${registeredName}" added`, "🏢");
@@ -2330,7 +2345,7 @@ Each object must follow this exact schema:
         body: JSON.stringify({ action: action, ...payload })
       });
       updateSyncStatus("Cloud Synced", "bg-emerald-400");
-      setTimeout(() => silentBackgroundSync(false), 1800);
+      setTimeout(() => silentBackgroundSync(false), 2200);
     } catch (e) {
       updateSyncStatus("Sync Queued", "bg-red-400");
     }
@@ -2657,13 +2672,51 @@ Each object must follow this exact schema:
     document.getElementById('comingListGrid').innerHTML = renderTableHTML(list);
   }
 
-  function renderCompanyList() {
-    const companies = ['ALL', ...new Set(employees.map(e => e.company || 'Unassigned'))];
-    document.getElementById('companyTabsContainer').innerHTML = companies.map(c => `
-      <button onclick="selectedCompanyFilter='${c.replace(/'/g, "\\'")}';renderCompanyList()" class="px-3 py-1.5 rounded-lg text-xs font-bold border whitespace-nowrap transition ${selectedCompanyFilter === c ? 'bg-gold-500 text-dark-950 border-gold-400' : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-gold-500/40'}">${c}</button>
-    `).join('');
+  // ===========================================================================
+  // COMPANY TAB DROPDOWN & FILTERING
+  // ===========================================================================
+  function rebuildCompanyDropdownOptions(filterText = '') {
+    const dropdown = document.getElementById('companyFilterDropdown');
+    if (!dropdown) return;
 
-    const filtered = selectedCompanyFilter === 'ALL' ? employees : employees.filter(e => (e.company||'Unassigned') === selectedCompanyFilter);
+    const allCompaniesSet = new Set(customCompanies.map(c => String(c).trim()).filter(Boolean));
+    employees.forEach(e => {
+      allCompaniesSet.add((e.company && String(e.company).trim()) ? String(e.company).trim() : 'Unassigned');
+    });
+
+    const q = String(filterText || '').trim().toLowerCase();
+    const sortedCompanies = [...allCompaniesSet].sort((a, b) => a.localeCompare(b));
+    const filteredCompanies = q ? sortedCompanies.filter(c => c.toLowerCase().includes(q)) : sortedCompanies;
+
+    const countFor = (compName) => {
+      if (compName === 'ALL') return employees.length;
+      return employees.filter(e => ((e.company && String(e.company).trim()) || 'Unassigned') === compName).length;
+    };
+
+    let html = `<option value="ALL">🌐 All Companies (${countFor('ALL')} staff)</option>`;
+    filteredCompanies.forEach(comp => {
+      const escaped = comp.replace(/"/g, '&quot;');
+      html += `<option value="${escaped}">${comp} (${countFor(comp)})</option>`;
+    });
+
+    dropdown.innerHTML = html;
+
+    const existsInOptions = [...dropdown.options].some(opt => opt.value === selectedCompanyFilter);
+    dropdown.value = existsInOptions ? selectedCompanyFilter : 'ALL';
+    if (!existsInOptions) selectedCompanyFilter = 'ALL';
+  }
+
+  function onCompanyDropdownSelected(val) {
+    selectedCompanyFilter = val || 'ALL';
+    renderCompanyList();
+  }
+
+  function renderCompanyList() {
+    rebuildCompanyDropdownOptions(document.getElementById('companyDropdownSearch')?.value || '');
+    const filtered = selectedCompanyFilter === 'ALL'
+      ? employees
+      : employees.filter(e => ((e.company && String(e.company).trim()) || 'Unassigned') === selectedCompanyFilter);
+
     const compTotal = filtered.length;
     const compExpired = filtered.filter(e => { const d = getDaysRemaining(e.rpExDate); return d !== 999 && d < 0; }).length;
     const compDue = filtered.reduce((s, e) => s + (e.due || 0), 0);
@@ -2800,7 +2853,7 @@ Each object must follow this exact schema:
   }
 
   function downloadCompanyExcel() {
-    const filtered = selectedCompanyFilter === 'ALL' ? employees : employees.filter(e => (e.company||'Unassigned') === selectedCompanyFilter);
+    const filtered = selectedCompanyFilter === 'ALL' ? employees : employees.filter(e => ((e.company && String(e.company).trim()) || 'Unassigned') === selectedCompanyFilter);
     if (!filtered.length) return alert("No data to download!");
     const compName = selectedCompanyFilter === 'ALL' ? 'All Companies' : selectedCompanyFilter;
     const excelData = filtered.map((e, index) => ({
@@ -3053,6 +3106,7 @@ Each object must follow this exact schema:
     `).join('') : `<div class="text-slate-500 italic">No history logs found.</div>`;
   }
 
+  // Save profile changes and immediately keep uploaded document previews available locally
   async function saveProfileChanges() {
     const emp = employees.find(e => String(e.qid) === String(activeEmployeeQid));
     if (!emp) return;
@@ -3085,17 +3139,35 @@ Each object must follow this exact schema:
     const doc2File = document.getElementById('m-file-doc2').files[0];
 
     const filesPayload = {};
-    if (qidFile) filesPayload.qidCard = { data: await readFileAsBase64(qidFile) };
-    if (passFile) filesPayload.passport = { data: await readFileAsBase64(passFile) };
-    if (doc1File) filesPayload.otherDoc1 = { data: await readFileAsBase64(doc1File), customName: document.getElementById('m-doc1-name').value.trim() };
-    if (doc2File) filesPayload.otherDoc2 = { data: await readFileAsBase64(doc2File), customName: document.getElementById('m-doc2-name').value.trim() };
+    if (qidFile) {
+      const b64 = await readFileAsBase64(qidFile);
+      filesPayload.qidCard = { data: b64 };
+      if (b64) emp.qidCardUrl = b64;
+    }
+    if (passFile) {
+      const b64 = await readFileAsBase64(passFile);
+      filesPayload.passport = { data: b64 };
+      if (b64) emp.passportUrl = b64;
+    }
+    if (doc1File) {
+      const b64 = await readFileAsBase64(doc1File);
+      const doc1Label = document.getElementById('m-doc1-name').value.trim() || 'Document 1';
+      filesPayload.otherDoc1 = { data: b64, customName: doc1Label };
+      if (b64) { emp.otherDoc1Url = b64; emp.otherDoc1Name = doc1Label; }
+    }
+    if (doc2File) {
+      const b64 = await readFileAsBase64(doc2File);
+      const doc2Label = document.getElementById('m-doc2-name').value.trim() || 'Document 2';
+      filesPayload.otherDoc2 = { data: b64, customName: doc2Label };
+      if (b64) { emp.otherDoc2Url = b64; emp.otherDoc2Name = doc2Label; }
+    }
 
     if (emp.commingDate && emp.commingDate !== oldComing && emp.phone) {
       sendGreenApiWhatsApp(emp.phone, `📅 *Appointment Notice*\nHello *${emp.name}* (QID: *${emp.qid}*), your coming date is scheduled for *${emp.commingDate}*.\n_SFBD Management_`);
     }
 
     await postToSheet('addOrUpdate', { employee: emp, files: filesPayload });
-    showToast("Profile updated successfully", "✅");
+    showToast("Profile & documents saved", "✅");
 
     document.getElementById('m-file-qid').value = '';
     document.getElementById('m-file-passport').value = '';
@@ -3103,7 +3175,7 @@ Each object must follow this exact schema:
     document.getElementById('m-file-doc2').value = '';
 
     if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "💾 Save Changes"; }
-    openEmployeeModal(emp.qid, true);
+    openEmployeeModal(emp.qid, false);
   }
 
   function flagForRenewalWithPassword() {
@@ -3260,10 +3332,28 @@ Each object must follow this exact schema:
     const doc2File = document.getElementById('add-file-doc2').files[0];
 
     const filesPayload = {};
-    if (qidFile) filesPayload.qidCard = { data: await readFileAsBase64(qidFile) };
-    if (passFile) filesPayload.passport = { data: await readFileAsBase64(passFile) };
-    if (doc1File) filesPayload.otherDoc1 = { data: await readFileAsBase64(doc1File), customName: document.getElementById('add-doc1-name').value.trim() };
-    if (doc2File) filesPayload.otherDoc2 = { data: await readFileAsBase64(doc2File), customName: document.getElementById('add-doc2-name').value.trim() };
+    if (qidFile) {
+      const b64 = await readFileAsBase64(qidFile);
+      filesPayload.qidCard = { data: b64 };
+      if (b64) newEmp.qidCardUrl = b64;
+    }
+    if (passFile) {
+      const b64 = await readFileAsBase64(passFile);
+      filesPayload.passport = { data: b64 };
+      if (b64) newEmp.passportUrl = b64;
+    }
+    if (doc1File) {
+      const b64 = await readFileAsBase64(doc1File);
+      const doc1Label = document.getElementById('add-doc1-name').value.trim() || 'Document 1';
+      filesPayload.otherDoc1 = { data: b64, customName: doc1Label };
+      if (b64) { newEmp.otherDoc1Url = b64; newEmp.otherDoc1Name = doc1Label; }
+    }
+    if (doc2File) {
+      const b64 = await readFileAsBase64(doc2File);
+      const doc2Label = document.getElementById('add-doc2-name').value.trim() || 'Document 2';
+      filesPayload.otherDoc2 = { data: b64, customName: doc2Label };
+      if (b64) { newEmp.otherDoc2Url = b64; newEmp.otherDoc2Name = doc2Label; }
+    }
 
     employees.push(newEmp);
     e.target.reset();

@@ -387,16 +387,16 @@
     </section>
 
     <!-- ========================================================================= -->
-    <!-- MANAGER PORTAL SECTION (SPONSOR LIST AI VERIFICATION, SPAM BOX & ADD NEW) -->
+    <!-- MANAGER PORTAL SECTION (BULK QID UPDATE, SPONSOR LIST AI & SPAM BOX)    -->
     <!-- ========================================================================= -->
     <section id="sec-manager" class="hidden space-y-5">
       <div class="gold-glass p-4 rounded-xl border border-indigo-500/40 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <div class="flex items-center gap-2">
-            <h2 class="text-base font-black text-indigo-300 uppercase tracking-wide">🛡️ Manager AI Verification & Sponsor Audit</h2>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-base font-black text-indigo-300 uppercase tracking-wide">🛡️ Manager AI Verification & Bulk QID Update</h2>
             <span class="px-2 py-0.5 rounded bg-indigo-950 text-indigo-400 border border-indigo-600/40 text-[10px] font-bold">GEMINI AI POWERED</span>
           </div>
-          <p class="text-xs text-slate-400 mt-0.5">Upload monthly MOI Company Labor Statistics PDF/Excel to verify QIDs, detect Spam Box entries & add missing staff.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Upload merged QID PDFs for Bulk QID Update (Name, QID & DOB) or audit monthly MOI Sponsor Lists.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
@@ -412,81 +412,137 @@
         </div>
       </div>
 
-      <div class="gold-glass p-5 rounded-xl border border-slate-800 space-y-4">
-        <h3 class="text-xs font-black text-gold-400 uppercase tracking-wider border-b border-slate-800 pb-2">📤 Step 1: Monthly Sponsor List Upload & AI Analysis</h3>
-        
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-          <div>
-            <label class="text-xs text-slate-300 font-bold block mb-1.5">1. Select Target Company *</label>
-            <div class="flex gap-1.5">
-              <select id="mgr-company-select" onchange="handleCompanyDropdownChange(this)" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs text-white font-semibold focus:border-indigo-500 focus:outline-none"></select>
-              <button type="button" onclick="promptAddNewCompany('mgr-company-select')" class="px-3 bg-slate-800 hover:bg-slate-700 text-gold-400 font-bold rounded-lg border border-gold-500/30 text-xs" title="Add New Company">➕</button>
+      <!-- MANAGER MODE SWITCHER: BULK QID UPDATE vs SPONSOR AUDIT -->
+      <div class="flex items-center gap-2 p-1.5 bg-dark-900 rounded-xl border border-slate-800 overflow-x-auto">
+        <button id="mgr-mode-bulkqid" onclick="switchManagerMode('bulkqid')" class="px-4 py-2 rounded-lg text-xs font-black transition bg-gradient-to-r from-amber-500 to-gold-500 text-dark-950 shadow whitespace-nowrap flex items-center gap-1.5">
+          🪪 Bulk QID Update (Name, QID & DOB)
+          <span id="mgr-bulkqid-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-black/25 text-dark-950 font-black hidden">0</span>
+        </button>
+        <button id="mgr-mode-sponsor" onclick="switchManagerMode('sponsor')" class="px-4 py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-1.5">
+          📊 Sponsor List Audit & Spam Box
+          <span id="manager-alert-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-rose-600 text-white font-bold hidden">0</span>
+        </button>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- MODE A: BULK QID UPDATE (MERGED QID PDF -> NAME, QID & DOB BY QID)   -->
+      <!-- ===================================================================== -->
+      <div id="mgr-panel-bulkqid" class="space-y-4">
+        <div class="gold-glass p-5 rounded-xl border border-gold-500/30 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <h3 class="text-xs font-black text-gold-400 uppercase tracking-wider">🪪 Bulk QID Update — Upload Merged QID PDF / Images</h3>
+            <span class="text-[11px] text-slate-400">Matches by <strong class="text-gold-300">QID</strong> & updates <strong class="text-emerald-400">Name</strong> & <strong class="text-blue-400">Date of Birth</strong> per QID</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div class="md:col-span-2">
+              <label class="text-xs text-slate-300 font-bold block mb-1.5">Select Merged QID PDF (e.g. QID_2026_12_12_Formatted.pdf) or Card Images *</label>
+              <input type="file" id="mgr-bulkqid-file" accept=".pdf,image/*" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-300 file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-gold-500 file:text-dark-950 hover:file:bg-gold-400">
+            </div>
+
+            <div>
+              <button onclick="runBulkQidPdfExtraction()" id="mgr-bulkqid-btn" class="w-full py-2.5 px-4 bg-gradient-to-r from-amber-500 to-gold-500 hover:from-amber-400 hover:to-gold-400 text-dark-950 font-black text-xs uppercase tracking-wider rounded-lg shadow-lg transition flex items-center justify-center gap-2">
+                <span>⚡ Extract QID, Name & DOB</span>
+              </button>
             </div>
           </div>
 
-          <div>
-            <label class="text-xs text-slate-300 font-bold block mb-1.5">2. Upload MOI Sponsor List (PDF / Excel / Image) *</label>
-            <input type="file" id="mgr-sponsor-file" accept=".pdf,.xlsx,.xls,.csv,image/*" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-300 file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500">
-          </div>
-
-          <div>
-            <button onclick="runGeminiSponsorVerification()" id="mgr-verify-btn" class="w-full py-2.5 px-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-500 hover:from-indigo-500 hover:to-purple-500 text-white font-black text-xs uppercase tracking-wider rounded-lg shadow-lg transition flex items-center justify-center gap-2">
-              <span>✨ Verify Sponsor List with Gemini AI</span>
-            </button>
+          <div id="mgr-bulkqid-progress" class="hidden bg-amber-950/40 border border-amber-500/40 rounded-lg p-3 flex items-center gap-3">
+            <div class="w-5 h-5 border-2 border-amber-400 border-t-transparent rounded-full animate-spin shrink-0"></div>
+            <div class="text-xs">
+              <div class="font-bold text-amber-300">Gemini AI is reading all QID pages in the merged PDF...</div>
+              <div class="text-[11px] text-slate-400">Extracting Name, QID Number, and Date of Birth (DOB) for each person.</div>
+            </div>
           </div>
         </div>
 
-        <div id="mgr-ai-progress" class="hidden bg-indigo-950/50 border border-indigo-500/40 rounded-lg p-3 flex items-center gap-3">
-          <div class="w-5 h-5 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin shrink-0"></div>
-          <div class="text-xs">
-            <div class="font-bold text-indigo-300" id="mgr-ai-status-title">Gemini AI is reading & verifying the MOI document...</div>
-            <div class="text-[11px] text-slate-400" id="mgr-ai-status-sub">Extracting all QID numbers, names, nationalities, and RP expiry dates with 100% precision.</div>
-          </div>
-        </div>
-      </div>
-
-      <div id="mgr-audit-summary" class="hidden grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="gold-glass p-3.5 rounded-xl border-l-4 border-indigo-500">
-          <div class="text-[10px] font-bold text-slate-400 uppercase">Sponsor PDF Total QIDs</div>
-          <div class="text-2xl font-black text-indigo-400 mt-1" id="mgr-stat-pdf-total">0</div>
-        </div>
-        <div onclick="switchManagerSubTab('matched')" class="cursor-pointer gold-glass p-3.5 rounded-xl border-l-4 border-emerald-500 hover:bg-slate-900/90 transition">
-          <div class="text-[10px] font-bold text-slate-400 uppercase">✅ Matched in System</div>
-          <div class="text-2xl font-black text-emerald-400 mt-1" id="mgr-stat-matched">0</div>
-        </div>
-        <div onclick="switchManagerSubTab('spam')" class="cursor-pointer gold-glass p-3.5 rounded-xl border-l-4 border-rose-500 hover:bg-slate-900/90 transition">
-          <div class="text-[10px] font-bold text-slate-400 uppercase">🗑️ Spam Box (Not in PDF)</div>
-          <div class="text-2xl font-black text-rose-400 mt-1" id="mgr-stat-spam">0</div>
-        </div>
-        <div onclick="switchManagerSubTab('addnew')" class="cursor-pointer gold-glass p-3.5 rounded-xl border-l-4 border-amber-500 hover:bg-slate-900/90 transition">
-          <div class="text-[10px] font-bold text-slate-400 uppercase">➕ Add New (Missing in DB)</div>
-          <div class="text-2xl font-black text-amber-400 mt-1" id="mgr-stat-addnew">0</div>
-        </div>
-      </div>
-
-      <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-dark-900 p-2 rounded-xl border border-slate-800">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button id="mgr-subtab-spam" onclick="switchManagerSubTab('spam')" class="px-3 py-2 rounded-lg text-xs font-bold transition bg-rose-600 text-white shadow flex items-center gap-1.5">
-              🗑️ Spam Box (Unmatched DB Staff)
-              <span id="mgr-badge-spam" class="px-1.5 py-0.5 rounded-full text-[10px] bg-black/40 text-white font-black">0</span>
-            </button>
-            <button id="mgr-subtab-addnew" onclick="switchManagerSubTab('addnew')" class="px-3 py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white flex items-center gap-1.5">
-              ➕ Add New (Missing from DB)
-              <span id="mgr-badge-addnew" class="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-600 text-white font-black">0</span>
-            </button>
-            <button id="mgr-subtab-matched" onclick="switchManagerSubTab('matched')" class="px-3 py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white flex items-center gap-1.5">
-              ✅ Matched & Verified
-              <span id="mgr-badge-matched" class="px-1.5 py-0.5 rounded-full text-[10px] bg-emerald-600 text-white font-black">0</span>
-            </button>
-          </div>
-
-          <div id="mgr-bulk-actions" class="flex items-center gap-2"></div>
-        </div>
-
-        <div id="mgr-results-container">
+        <div id="mgr-bulkqid-results">
           <div class="gold-glass p-10 rounded-xl text-center text-slate-400 text-xs">
-            Select a company and upload the monthly MOI Sponsor List PDF to start AI verification.
+            Upload a merged QID PDF to extract each person's <strong>Name</strong>, <strong>QID</strong>, and <strong>Date of Birth (DOB)</strong> and save them under their respective QID.
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- MODE B: SPONSOR LIST AUDIT & SPAM BOX                                 -->
+      <!-- ===================================================================== -->
+      <div id="mgr-panel-sponsor" class="hidden space-y-5">
+        <div class="gold-glass p-5 rounded-xl border border-slate-800 space-y-4">
+          <h3 class="text-xs font-black text-gold-400 uppercase tracking-wider border-b border-slate-800 pb-2">📤 Step 1: Monthly Sponsor List Upload & AI Analysis</h3>
+          
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div>
+              <label class="text-xs text-slate-300 font-bold block mb-1.5">1. Select Target Company *</label>
+              <div class="flex gap-1.5">
+                <select id="mgr-company-select" onchange="handleCompanyDropdownChange(this)" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs text-white font-semibold focus:border-indigo-500 focus:outline-none"></select>
+                <button type="button" onclick="promptAddNewCompany('mgr-company-select')" class="px-3 bg-slate-800 hover:bg-slate-700 text-gold-400 font-bold rounded-lg border border-gold-500/30 text-xs" title="Add New Company">➕</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="text-xs text-slate-300 font-bold block mb-1.5">2. Upload MOI Sponsor List (PDF / Excel / Image) *</label>
+              <input type="file" id="mgr-sponsor-file" accept=".pdf,.xlsx,.xls,.csv,image/*" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-300 file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500">
+            </div>
+
+            <div>
+              <button onclick="runGeminiSponsorVerification()" id="mgr-verify-btn" class="w-full py-2.5 px-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-500 hover:from-indigo-500 hover:to-purple-500 text-white font-black text-xs uppercase tracking-wider rounded-lg shadow-lg transition flex items-center justify-center gap-2">
+                <span>✨ Verify Sponsor List with Gemini AI</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="mgr-ai-progress" class="hidden bg-indigo-950/50 border border-indigo-500/40 rounded-lg p-3 flex items-center gap-3">
+            <div class="w-5 h-5 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin shrink-0"></div>
+            <div class="text-xs">
+              <div class="font-bold text-indigo-300" id="mgr-ai-status-title">Gemini AI is reading & verifying the MOI document...</div>
+              <div class="text-[11px] text-slate-400" id="mgr-ai-status-sub">Extracting all QID numbers, names, nationalities, and RP expiry dates with 100% precision.</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="mgr-audit-summary" class="hidden grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="gold-glass p-3.5 rounded-xl border-l-4 border-indigo-500">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">Sponsor PDF Total QIDs</div>
+            <div class="text-2xl font-black text-indigo-400 mt-1" id="mgr-stat-pdf-total">0</div>
+          </div>
+          <div onclick="switchManagerSubTab('matched')" class="cursor-pointer gold-glass p-3.5 rounded-xl border-l-4 border-emerald-500 hover:bg-slate-900/90 transition">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">✅ Matched in System</div>
+            <div class="text-2xl font-black text-emerald-400 mt-1" id="mgr-stat-matched">0</div>
+          </div>
+          <div onclick="switchManagerSubTab('spam')" class="cursor-pointer gold-glass p-3.5 rounded-xl border-l-4 border-rose-500 hover:bg-slate-900/90 transition">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">🗑️ Spam Box (Not in PDF)</div>
+            <div class="text-2xl font-black text-rose-400 mt-1" id="mgr-stat-spam">0</div>
+          </div>
+          <div onclick="switchManagerSubTab('addnew')" class="cursor-pointer gold-glass p-3.5 rounded-xl border-l-4 border-amber-500 hover:bg-slate-900/90 transition">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">➕ Add New (Missing in DB)</div>
+            <div class="text-2xl font-black text-amber-400 mt-1" id="mgr-stat-addnew">0</div>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-dark-900 p-2 rounded-xl border border-slate-800">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="mgr-subtab-spam" onclick="switchManagerSubTab('spam')" class="px-3 py-2 rounded-lg text-xs font-bold transition bg-rose-600 text-white shadow flex items-center gap-1.5">
+                🗑️ Spam Box (Unmatched DB Staff)
+                <span id="mgr-badge-spam" class="px-1.5 py-0.5 rounded-full text-[10px] bg-black/40 text-white font-black">0</span>
+              </button>
+              <button id="mgr-subtab-addnew" onclick="switchManagerSubTab('addnew')" class="px-3 py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white flex items-center gap-1.5">
+                ➕ Add New (Missing from DB)
+                <span id="mgr-badge-addnew" class="px-1.5 py-0.5 rounded-full text-[10px] bg-amber-600 text-white font-black">0</span>
+              </button>
+              <button id="mgr-subtab-matched" onclick="switchManagerSubTab('matched')" class="px-3 py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white flex items-center gap-1.5">
+                ✅ Matched & Verified
+                <span id="mgr-badge-matched" class="px-1.5 py-0.5 rounded-full text-[10px] bg-emerald-600 text-white font-black">0</span>
+              </button>
+            </div>
+
+            <div id="mgr-bulk-actions" class="flex items-center gap-2"></div>
+          </div>
+
+          <div id="mgr-results-container">
+            <div class="gold-glass p-10 rounded-xl text-center text-slate-400 text-xs">
+              Select a company and upload the monthly MOI Sponsor List PDF to start AI verification.
+            </div>
           </div>
         </div>
       </div>
@@ -768,8 +824,10 @@
   let customCompanies = JSON.parse(localStorage.getItem('sfbd_cache_companies') || '[]');
 
   let isManagerLoggedIn = sessionStorage.getItem('sfbd_mgr_auth') === 'true';
+  let mgrActiveMode = 'bulkqid';
   let mgrSubTab = 'spam';
   let mgrAuditResult = JSON.parse(localStorage.getItem('sfbd_mgr_audit') || '{"company":"","pdfList":[],"spamList":[],"addNewList":[],"matchedList":[]}');
+  let bulkQidExtractedItems = JSON.parse(localStorage.getItem('sfbd_bulk_qid_items') || '[]');
 
   let currentTab = 'directory';
   let activeFilter = 'all';
@@ -781,7 +839,22 @@
   let countdownTimerInterval = null;
   let isSyncing = false;
 
-  // Helper: Case-insensitive company lookup / registration without mutating original casing
+  // Normalize DD/MM/YYYY or DD-MM-YYYY or YYYY-MM-DD into YYYY-MM-DD for <input type="date"> and clean storage
+  function normalizeDateToISO(rawDate) {
+    if (!rawDate) return '';
+    const s = String(rawDate).trim();
+    if (!s) return '';
+    const isoMatch = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+    if (isoMatch) {
+      return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+    }
+    const dmyMatch = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmyMatch) {
+      return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
+    }
+    return s;
+  }
+
   function registerCompanyName(rawName) {
     const clean = String(rawName || '').trim();
     if (!clean) return '';
@@ -821,6 +894,7 @@
       localStorage.setItem('sfbd_cache_renewals', JSON.stringify(completedRenewals));
       localStorage.setItem('sfbd_cache_companies', JSON.stringify(customCompanies));
       localStorage.setItem('sfbd_mgr_audit', JSON.stringify(mgrAuditResult));
+      localStorage.setItem('sfbd_bulk_qid_items', JSON.stringify(bulkQidExtractedItems));
     } catch (e) {}
   }
 
@@ -847,6 +921,28 @@
     updateManagerUIState();
     switchMainTab('directory');
     showToast("Manager Portal Locked", "🔒");
+  }
+
+  function switchManagerMode(mode) {
+    mgrActiveMode = mode;
+    const btnBulk = document.getElementById('mgr-mode-bulkqid');
+    const btnSpon = document.getElementById('mgr-mode-sponsor');
+    const panelBulk = document.getElementById('mgr-panel-bulkqid');
+    const panelSpon = document.getElementById('mgr-panel-sponsor');
+
+    if (mode === 'bulkqid') {
+      if (btnBulk) btnBulk.className = "px-4 py-2 rounded-lg text-xs font-black transition bg-gradient-to-r from-amber-500 to-gold-500 text-dark-950 shadow whitespace-nowrap flex items-center gap-1.5";
+      if (btnSpon) btnSpon.className = "px-4 py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-1.5";
+      if (panelBulk) panelBulk.classList.remove('hidden');
+      if (panelSpon) panelSpon.classList.add('hidden');
+      renderBulkQidUpdateList();
+    } else {
+      if (btnSpon) btnSpon.className = "px-4 py-2 rounded-lg text-xs font-black transition bg-indigo-600 text-white shadow whitespace-nowrap flex items-center gap-1.5";
+      if (btnBulk) btnBulk.className = "px-4 py-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white whitespace-nowrap flex items-center gap-1.5";
+      if (panelSpon) panelSpon.classList.remove('hidden');
+      if (panelBulk) panelBulk.classList.add('hidden');
+      renderManagerAuditResults();
+    }
   }
 
   function updateManagerUIState() {
@@ -900,6 +996,13 @@
       mainBadge.classList.toggle('hidden', totalAlerts === 0);
     }
 
+    const bulkBadge = document.getElementById('mgr-bulkqid-badge');
+    if (bulkBadge) {
+      const pendingBulk = (bulkQidExtractedItems || []).filter(x => !x.saved).length;
+      bulkBadge.textContent = pendingBulk;
+      bulkBadge.classList.toggle('hidden', pendingBulk === 0);
+    }
+
     const bSpam = document.getElementById('mgr-badge-spam');
     const bAdd = document.getElementById('mgr-badge-addnew');
     const bMatch = document.getElementById('mgr-badge-matched');
@@ -929,6 +1032,291 @@
     });
   }
 
+  // ===========================================================================
+  // BULK QID UPDATE: EXTRACT NAME, QID & DOB FROM MERGED QID PDF
+  // ===========================================================================
+  async function runBulkQidPdfExtraction() {
+    const apiKey = localStorage.getItem('sfbd_gemini_api_key') || document.getElementById('geminiApiKeyInput').value.trim();
+    if (!apiKey) {
+      alert("⚠️ Please enter and save your Gemini API Key at the top of the Manager Panel first!");
+      document.getElementById('geminiApiKeyInput').focus();
+      return;
+    }
+
+    const fileInput = document.getElementById('mgr-bulkqid-file');
+    const file = fileInput.files[0];
+    if (!file) {
+      alert("⚠️ Please select the merged QID PDF (or image) first!");
+      return;
+    }
+
+    const btn = document.getElementById('mgr-bulkqid-btn');
+    const prog = document.getElementById('mgr-bulkqid-progress');
+    btn.disabled = true;
+    btn.innerHTML = `<span class="animate-spin">⏳</span> Extracting QIDs...`;
+    prog.classList.remove('hidden');
+
+    try {
+      const base64Data = await fileToRawBase64(file);
+      const mimeType = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+
+      const promptText = `You are a precision OCR & data extraction AI for Qatar Residency Permits (QID cards).
+This document contains multiple merged Qatar Residency Permit cards across pages.
+Extract EVERY SINGLE QID card from all pages without skipping any card.
+Return ONLY a valid JSON array of objects (no markdown fences).
+Each object must contain:
+{
+  "qid": "11-digit ID.No / QID digits only as string",
+  "name": "English full name from Name field in UPPERCASE (e.g. MD JAKIR HOSSAIN ABDUR RAHIM)",
+  "dob": "D.O.B. / Date of Birth in YYYY-MM-DD format (convert DD/MM/YYYY like 01/01/1993 to 1993-01-01)",
+  "nationality": "Nationality in UPPERCASE if present",
+  "gender": "Male or Female",
+  "rpExDate": "Expiry date in YYYY-MM-DD format if present"
+}`;
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: promptText },
+              { inline_data: { mime_type: mimeType, data: base64Data } }
+            ]
+          }],
+          generationConfig: {
+            temperature: 0.0,
+            responseMimeType: "application/json"
+          }
+        })
+      });
+
+      if (!response.ok) {
+        const errJson = await response.json().catch(() => ({}));
+        throw new Error(errJson.error?.message || `Gemini API Error (${response.status})`);
+      }
+
+      const data = await response.json();
+      let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+      rawText = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+      const parsed = JSON.parse(rawText);
+
+      const cleaned = parsed
+        .filter(item => item && String(item.qid || '').replace(/\D/g, '').length >= 8)
+        .map(item => {
+          const cleanQid = String(item.qid).replace(/\D/g, '').trim();
+          const cleanName = String(item.name || '').trim().toUpperCase();
+          const cleanDob = normalizeDateToISO(item.dob || '');
+          const matchedEmp = employees.find(e => String(e.qid).trim() === cleanQid) || null;
+          return {
+            qid: cleanQid,
+            name: cleanName,
+            dob: cleanDob,
+            nationality: String(item.nationality || '').trim().toUpperCase(),
+            gender: String(item.gender || 'Male').trim(),
+            rpExDate: normalizeDateToISO(item.rpExDate || ''),
+            foundInDb: !!matchedEmp,
+            oldName: matchedEmp ? (matchedEmp.name || '') : '',
+            oldDob: matchedEmp ? normalizeDateToISO(matchedEmp.dob || '') : '',
+            saved: false
+          };
+        });
+
+      if (cleaned.length === 0) {
+        throw new Error("No valid QID records could be extracted from this PDF.");
+      }
+
+      bulkQidExtractedItems = cleaned;
+      saveCacheToLocal();
+      updateManagerBadges();
+      renderBulkQidUpdateList();
+      showToast(`Extracted ${cleaned.length} QID records (Name, QID & DOB)!`, "🪪");
+    } catch (err) {
+      console.error(err);
+      alert("❌ Bulk QID Extraction Failed: " + (err.message || "Please check API key and PDF."));
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<span>⚡ Extract QID, Name & DOB</span>`;
+      prog.classList.add('hidden');
+    }
+  }
+
+  function renderBulkQidUpdateList() {
+    const container = document.getElementById('mgr-bulkqid-results');
+    if (!container) return;
+
+    if (!bulkQidExtractedItems || bulkQidExtractedItems.length === 0) {
+      container.innerHTML = `<div class="gold-glass p-10 rounded-xl text-center text-slate-400 text-xs">Upload a merged QID PDF to extract each person's <strong>Name</strong>, <strong>QID</strong>, and <strong>Date of Birth (DOB)</strong> and save them under their respective QID.</div>`;
+      return;
+    }
+
+    const matchedPendingCount = bulkQidExtractedItems.filter(x => x.foundInDb && !x.saved).length;
+
+    const rows = bulkQidExtractedItems.map((item, idx) => {
+      const dbEmp = employees.find(e => String(e.qid).trim() === String(item.qid).trim());
+      const currentDbName = dbEmp ? (dbEmp.name || '') : item.oldName;
+      const currentDbDob = dbEmp ? normalizeDateToISO(dbEmp.dob || '') : item.oldDob;
+      const isFound = !!dbEmp;
+
+      return `
+        <tr class="border-b border-slate-800/80 table-row-hover ${item.saved ? 'bg-emerald-950/15' : (!isFound ? 'bg-amber-950/15' : '')}">
+          <td class="py-3 px-3 text-slate-500 font-mono text-[11px]">${idx + 1}</td>
+          <td class="py-3 px-3 mono text-xs font-black text-gold-400 whitespace-nowrap">${item.qid}</td>
+          <td class="py-3 px-3 text-xs">
+            <div class="font-bold text-slate-100">${item.name || '—'}</div>
+            ${isFound 
+              ? `<div class="text-[10px] text-slate-400">DB: ${currentDbName || '—'}</div>` 
+              : `<div class="text-[10px] text-amber-400 font-semibold">Not in DB yet</div>`}
+          </td>
+          <td class="py-3 px-3 mono text-xs">
+            <div class="font-bold text-blue-300">${item.dob || '—'}</div>
+            ${isFound ? `<div class="text-[10px] text-slate-400">DB: ${currentDbDob || 'Not set'}</div>` : ''}
+          </td>
+          <td class="py-3 px-3 whitespace-nowrap">
+            ${item.saved 
+              ? `<span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-700/50 text-[10px] font-bold">✅ Saved</span>`
+              : (isFound 
+                  ? `<span class="px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-600/40 text-[10px] font-bold">Matched QID</span>`
+                  : `<span class="px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-600/40 text-[10px] font-bold">New QID</span>`)}
+          </td>
+          <td class="py-3 px-3 text-right whitespace-nowrap space-x-1.5">
+            ${isFound ? `
+              <button onclick="saveSingleBulkQidUpdate(${idx})" class="px-3 py-1 ${item.saved ? 'bg-slate-800 text-emerald-400 border border-emerald-700/40' : 'bg-emerald-600 hover:bg-emerald-500 text-white'} text-[11px] font-bold rounded shadow transition">
+                ${item.saved ? '💾 Re-Save' : '💾 Save to QID'}
+              </button>
+            ` : `
+              <button onclick="createNewEmployeeFromBulkQid(${idx})" class="px-3 py-1 bg-amber-500 hover:bg-amber-400 text-dark-950 text-[11px] font-black rounded shadow transition">
+                ➕ Add as New Staff
+              </button>
+            `}
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="gold-glass rounded-xl overflow-hidden border border-gold-500/30 shadow-2xl">
+        <div class="bg-slate-950/90 px-4 py-3 border-b border-gold-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="text-xs font-bold text-gold-300">
+            Extracted <span class="mono text-white">${bulkQidExtractedItems.length}</span> QID records • 
+            <span class="text-emerald-400">${matchedPendingCount}</span> ready to update by QID
+          </div>
+          <div class="flex items-center gap-2">
+            ${matchedPendingCount > 0 ? `
+              <button onclick="saveAllMatchedBulkQidUpdates()" class="px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 text-dark-950 font-black text-xs rounded-lg shadow transition">
+                💾 Save All Matched (${matchedPendingCount})
+              </button>
+            ` : ''}
+            <button onclick="clearBulkQidItems()" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-lg border border-slate-700">
+              Clear
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-950/95 border-b border-gold-500/30 text-[10px] uppercase tracking-wider text-gold-400 font-bold">
+                <th class="py-3 px-3">#</th>
+                <th class="py-3 px-3">QID Number</th>
+                <th class="py-3 px-3">Name (PDF / DB)</th>
+                <th class="py-3 px-3">Date of Birth (PDF / DB)</th>
+                <th class="py-3 px-3">Match Status</th>
+                <th class="py-3 px-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  async function saveSingleBulkQidUpdate(index, silentBatch = false) {
+    const item = bulkQidExtractedItems[index];
+    if (!item) return;
+
+    const emp = employees.find(e => String(e.qid).trim() === String(item.qid).trim());
+    if (!emp) {
+      if (!silentBatch) alert(`QID ${item.qid} not found in database.`);
+      return;
+    }
+
+    if (item.name) emp.name = item.name.trim();
+    if (item.dob) emp.dob = normalizeDateToISO(item.dob);
+    if (item.nationality && !emp.nationality) emp.nationality = item.nationality;
+    if (item.rpExDate && !emp.rpExDate) emp.rpExDate = normalizeDateToISO(item.rpExDate);
+
+    item.saved = true;
+    saveCacheToLocal();
+    updateManagerBadges();
+
+    await postToSheet('addOrUpdate', { employee: emp });
+    if (!silentBatch) {
+      renderBulkQidUpdateList();
+      showToast(`Updated Name & DOB for QID ${emp.qid} (${emp.name})`, "✅");
+    }
+  }
+
+  async function saveAllMatchedBulkQidUpdates() {
+    const indices = bulkQidExtractedItems
+      .map((item, idx) => ({ item, idx }))
+      .filter(({ item }) => item.foundInDb && !item.saved)
+      .map(({ idx }) => idx);
+
+    if (!indices.length) return;
+    if (!confirm(`Update Name & Date of Birth for ${indices.length} matched QID records?`)) return;
+
+    for (const idx of indices) {
+      await saveSingleBulkQidUpdate(idx, true);
+    }
+    renderBulkQidUpdateList();
+    showToast(`Saved ${indices.length} QID updates successfully!`, "🎉");
+  }
+
+  async function createNewEmployeeFromBulkQid(index) {
+    const item = bulkQidExtractedItems[index];
+    if (!item) return;
+
+    const newEmp = {
+      sl: employees.length + 1,
+      qid: item.qid,
+      name: item.name || '',
+      company: '',
+      gender: item.gender || 'Male',
+      nationality: item.nationality || '',
+      dob: normalizeDateToISO(item.dob || ''),
+      phone: '',
+      rpIssueDate: '',
+      rpExDate: normalizeDateToISO(item.rpExDate || ''),
+      commingDate: '',
+      note: '',
+      total: 0,
+      pay: 0,
+      due: 0,
+      history: []
+    };
+
+    employees.push(newEmp);
+    item.foundInDb = true;
+    item.saved = true;
+    saveCacheToLocal();
+    updateManagerBadges();
+    renderBulkQidUpdateList();
+    await postToSheet('addOrUpdate', { employee: newEmp });
+    showToast(`Added ${newEmp.name} (QID: ${newEmp.qid})`, "✅");
+  }
+
+  function clearBulkQidItems() {
+    bulkQidExtractedItems = [];
+    saveCacheToLocal();
+    updateManagerBadges();
+    renderBulkQidUpdateList();
+  }
+
+  // ===========================================================================
+  // SPONSOR LIST VERIFICATION & SPAM BOX
+  // ===========================================================================
   async function runGeminiSponsorVerification() {
     const apiKey = localStorage.getItem('sfbd_gemini_api_key') || document.getElementById('geminiApiKeyInput').value.trim();
     if (!apiKey) {
@@ -1013,7 +1401,7 @@ Each object must follow this exact schema:
       parts.push({ text: "Document Data:\n" + payload.textData });
     }
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1043,9 +1431,9 @@ Each object must follow this exact schema:
         name: String(item.name || '').trim().toUpperCase(),
         nationality: String(item.nationality || '').trim().toUpperCase(),
         gender: String(item.gender || 'Male').trim(),
-        rpExDate: String(item.rpExDate || '').trim(),
+        rpExDate: normalizeDateToISO(item.rpExDate || ''),
         remarks: String(item.remarks || '').trim(),
-        exitDate: String(item.exitDate || '').trim()
+        exitDate: normalizeDateToISO(item.exitDate || '')
       }));
   }
 
@@ -1113,6 +1501,11 @@ Each object must follow this exact schema:
   }
 
   function renderManagerAuditResults() {
+    if (mgrActiveMode === 'bulkqid') {
+      renderBulkQidUpdateList();
+      return;
+    }
+
     const summaryEl = document.getElementById('mgr-audit-summary');
     const container = document.getElementById('mgr-results-container');
     const bulkBox = document.getElementById('mgr-bulk-actions');
@@ -1461,7 +1854,7 @@ Each object must follow this exact schema:
 
     fetch(`https://7107.api.greenapi.com/waInstance${idVal}/sendMessage/${tokenVal}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ chatId: cleanPhone + "@c.us", message: message })
     }).catch(() => {});
   }
@@ -1785,10 +2178,10 @@ Each object must follow this exact schema:
           return {
             ...item,
             company: item.company ? String(item.company).trim() : '',
-            dob: item.dob ? String(item.dob).trim() : '',
-            rpIssueDate: item.rpIssueDate ? String(item.rpIssueDate).trim() : '',
-            rpExDate: item.rpExDate ? String(item.rpExDate).trim() : '',
-            commingDate: item.commingDate ? String(item.commingDate).trim() : '',
+            dob: normalizeDateToISO(item.dob || ''),
+            rpIssueDate: normalizeDateToISO(item.rpIssueDate || ''),
+            rpExDate: normalizeDateToISO(item.rpExDate || ''),
+            commingDate: normalizeDateToISO(item.commingDate || ''),
             inRenewalReview: (qStatus !== '' || rStatus !== ''),
             renewalRequestedDate: qStatus !== '' ? qStatus : rStatus
           };
@@ -2591,11 +2984,11 @@ Each object must follow this exact schema:
 
       document.getElementById('m-input-gender').value = emp.gender || 'Male';
       document.getElementById('m-input-nation').value = emp.nationality || '';
-      document.getElementById('m-input-dob').value = emp.dob || '';
+      document.getElementById('m-input-dob').value = normalizeDateToISO(emp.dob || '');
       document.getElementById('m-input-phone').value = emp.phone || '';
-      document.getElementById('m-input-issue').value = emp.rpIssueDate || '';
-      document.getElementById('m-input-expire').value = emp.rpExDate || '';
-      document.getElementById('m-input-coming').value = emp.commingDate || '';
+      document.getElementById('m-input-issue').value = normalizeDateToISO(emp.rpIssueDate || '');
+      document.getElementById('m-input-expire').value = normalizeDateToISO(emp.rpExDate || '');
+      document.getElementById('m-input-coming').value = normalizeDateToISO(emp.commingDate || '');
       document.getElementById('m-input-note').value = emp.note || '';
 
       document.getElementById('m-file-qid').value = '';

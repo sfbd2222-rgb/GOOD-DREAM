@@ -390,7 +390,6 @@
     <!-- MANAGER PORTAL SECTION (SPONSOR LIST AI VERIFICATION, SPAM BOX & ADD NEW) -->
     <!-- ========================================================================= -->
     <section id="sec-manager" class="hidden space-y-5">
-      <!-- Top Header & Gemini API Key Manager -->
       <div class="gold-glass p-4 rounded-xl border border-indigo-500/40 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
           <div class="flex items-center gap-2">
@@ -413,7 +412,6 @@
         </div>
       </div>
 
-      <!-- Step 1: Select Company & Upload Sponsor List -->
       <div class="gold-glass p-5 rounded-xl border border-slate-800 space-y-4">
         <h3 class="text-xs font-black text-gold-400 uppercase tracking-wider border-b border-slate-800 pb-2">📤 Step 1: Monthly Sponsor List Upload & AI Analysis</h3>
         
@@ -438,7 +436,6 @@
           </div>
         </div>
 
-        <!-- AI Processing Progress Bar -->
         <div id="mgr-ai-progress" class="hidden bg-indigo-950/50 border border-indigo-500/40 rounded-lg p-3 flex items-center gap-3">
           <div class="w-5 h-5 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin shrink-0"></div>
           <div class="text-xs">
@@ -448,7 +445,6 @@
         </div>
       </div>
 
-      <!-- Verification Summary Cards -->
       <div id="mgr-audit-summary" class="hidden grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="gold-glass p-3.5 rounded-xl border-l-4 border-indigo-500">
           <div class="text-[10px] font-bold text-slate-400 uppercase">Sponsor PDF Total QIDs</div>
@@ -468,7 +464,6 @@
         </div>
       </div>
 
-      <!-- Manager Sub-Tabs: Spam Box | Add New | Matched Verified -->
       <div class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2 bg-dark-900 p-2 rounded-xl border border-slate-800">
           <div class="flex items-center gap-1.5 flex-wrap">
@@ -489,7 +484,6 @@
           <div id="mgr-bulk-actions" class="flex items-center gap-2"></div>
         </div>
 
-        <!-- Manager Table Output Container -->
         <div id="mgr-results-container">
           <div class="gold-glass p-10 rounded-xl text-center text-slate-400 text-xs">
             Select a company and upload the monthly MOI Sponsor List PDF to start AI verification.
@@ -773,9 +767,8 @@
   let completedRenewals = JSON.parse(localStorage.getItem('sfbd_cache_renewals') || '[]');
   let customCompanies = JSON.parse(localStorage.getItem('sfbd_cache_companies') || '["GENERAL CONTRACTING & TRADING"]');
 
-  // Manager Audit States
   let isManagerLoggedIn = sessionStorage.getItem('sfbd_mgr_auth') === 'true';
-  let mgrSubTab = 'spam'; // 'spam' | 'addnew' | 'matched'
+  let mgrSubTab = 'spam';
   let mgrAuditResult = JSON.parse(localStorage.getItem('sfbd_mgr_audit') || '{"company":"","pdfList":[],"spamList":[],"addNewList":[],"matchedList":[]}');
 
   let currentTab = 'directory';
@@ -808,9 +801,6 @@
     } catch (e) {}
   }
 
-  // =========================================================================
-  // MANAGER LOGIN & GEMINI AI VERIFICATION ENGINE
-  // =========================================================================
   function openManagerLogin() {
     if (isManagerLoggedIn) {
       switchMainTab('manager');
@@ -851,7 +841,6 @@
       if (hdrBtn) hdrBtn.className = "px-3 py-2 rounded-lg bg-indigo-950 hover:bg-indigo-900 text-indigo-300 font-bold text-xs border border-indigo-500/40 transition flex items-center gap-1.5 shadow";
     }
 
-    // Load saved Gemini API key status
     const savedGeminiKey = localStorage.getItem('sfbd_gemini_api_key') || '';
     const keyInput = document.getElementById('geminiApiKeyInput');
     const keyBadge = document.getElementById('geminiKeyStatusBadge');
@@ -946,17 +935,13 @@
 
     try {
       let extractedStaff = [];
-
-      // Check if Excel/CSV or PDF/Image
       const fileName = file.name.toLowerCase();
       if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls') || fileName.endsWith('.csv')) {
-        // Parse Excel via SheetJS and pass text to Gemini for 100% structured normalization
         const arrayBuffer = await file.arrayBuffer();
         const workbook = XLSX.read(arrayBuffer, { type: 'array' });
         const csvText = XLSX.utils.sheet_to_csv(workbook.Sheets[workbook.SheetNames[0]]);
         extractedStaff = await callGeminiExtractAPI(apiKey, { textData: csvText });
       } else {
-        // PDF or Image -> Direct Multimodal Gemini AI Extraction
         const base64Data = await fileToRawBase64(file);
         const mimeType = file.type || (fileName.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
         extractedStaff = await callGeminiExtractAPI(apiKey, { base64Data, mimeType });
@@ -966,9 +951,7 @@
         throw new Error("Gemini AI could not find any valid employee QID rows in this file.");
       }
 
-      // Compare extractedSponsorList vs Database Employees for `targetCompany`
       performSponsorComparison(targetCompany, extractedStaff);
-
       showToast(`Verified ${extractedStaff.length} staff from Sponsor List!`, "🤖");
     } catch (err) {
       console.error(err);
@@ -1030,7 +1013,6 @@ Each object must follow this exact schema:
     rawText = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
     const parsed = JSON.parse(rawText);
 
-    // Clean & normalize QIDs
     return parsed
       .filter(item => item && item.qid && String(item.qid).replace(/\D/g, '').length >= 8)
       .map(item => ({
@@ -1049,26 +1031,18 @@ Each object must follow this exact schema:
     const pdfQidMap = new Map();
     pdfStaffList.forEach(item => pdfQidMap.set(String(item.qid).trim(), item));
 
-    // Employees currently in our database under this company
     const companyDbStaff = employees.filter(e => String(e.company || '').trim().toUpperCase() === normTarget);
     const dbQidMap = new Map();
     employees.forEach(e => dbQidMap.set(String(e.qid).trim(), e));
 
-    // 1. SPAM BOX: In our DB under this company, but NOT found in the Sponsor List PDF
     const spamList = companyDbStaff.filter(dbEmp => !pdfQidMap.has(String(dbEmp.qid).trim()));
-
-    // 2. ADD NEW: In Sponsor List PDF, but NOT in our DB at all
     const addNewList = [];
-    // 3. MATCHED: In Sponsor List PDF AND already in our DB
     const matchedList = [];
 
     pdfStaffList.forEach(pdfEmp => {
       const existingDbEmp = dbQidMap.get(pdfEmp.qid);
       if (!existingDbEmp) {
-        addNewList.push({
-          ...pdfEmp,
-          company: targetCompany
-        });
+        addNewList.push({ ...pdfEmp, company: targetCompany });
       } else {
         matchedList.push({
           dbEmp: existingDbEmp,
@@ -1091,7 +1065,6 @@ Each object must follow this exact schema:
     saveCacheToLocal();
     updateManagerBadges();
 
-    // Default to Spam Box if there are spam items, else Add New, else Matched
     if (spamList.length > 0) switchManagerSubTab('spam');
     else if (addNewList.length > 0) switchManagerSubTab('addnew');
     else switchManagerSubTab('matched');
@@ -1132,7 +1105,6 @@ Each object must follow this exact schema:
     if (summaryEl) summaryEl.classList.remove('hidden');
     updateManagerBadges();
 
-    // 1. SPAM BOX VIEW
     if (mgrSubTab === 'spam') {
       const list = mgrAuditResult.spamList || [];
       bulkBox.innerHTML = list.length ? `
@@ -1150,6 +1122,8 @@ Each object must follow this exact schema:
           <td class="py-3 px-3 font-bold text-slate-100 text-xs">${e.name}</td>
           <td class="py-3 px-3 mono text-xs font-bold text-rose-400">${e.qid}</td>
           <td class="py-3 px-3 text-xs text-slate-300">${e.company || '-'}</td>
+          <td class="py-3 px-3 mono text-xs text-blue-300">${e.commingDate || '—'}</td>
+          <td class="py-3 px-3 text-xs text-slate-300 max-w-[180px] truncate" title="${e.note || ''}">${e.note || '—'}</td>
           <td class="py-3 px-3 mono text-xs text-slate-300">${e.rpExDate || 'Not set'}</td>
           <td class="py-3 px-3 mono text-xs font-bold ${(e.due || 0) > 0 ? 'text-amber-400' : 'text-slate-400'}">${(e.due || 0).toLocaleString()} QAR</td>
           <td class="py-3 px-3 text-right whitespace-nowrap space-x-1.5">
@@ -1172,7 +1146,9 @@ Each object must follow this exact schema:
                   <th class="py-3 px-3">#</th>
                   <th class="py-3 px-3">Employee Name</th>
                   <th class="py-3 px-3">QID Number</th>
-                  <th class="py-3 px-3">Current Company</th>
+                  <th class="py-3 px-3">Company</th>
+                  <th class="py-3 px-3">Coming Date</th>
+                  <th class="py-3 px-3">Note</th>
                   <th class="py-3 px-3">RP Expire</th>
                   <th class="py-3 px-3">Due</th>
                   <th class="py-3 px-3 text-right">Manager Action</th>
@@ -1185,7 +1161,6 @@ Each object must follow this exact schema:
       `;
     }
 
-    // 2. ADD NEW STAFF VIEW
     else if (mgrSubTab === 'addnew') {
       const list = mgrAuditResult.addNewList || [];
       bulkBox.innerHTML = list.length ? `
@@ -1242,7 +1217,6 @@ Each object must follow this exact schema:
       `;
     }
 
-    // 3. MATCHED & VERIFIED VIEW
     else if (mgrSubTab === 'matched') {
       const list = mgrAuditResult.matchedList || [];
       const changedCount = list.filter(m => m.expiryChanged || m.companyMismatch).length;
@@ -1268,11 +1242,12 @@ Each object must follow this exact schema:
               <span class="text-slate-300">${dbEmp.company || '-'}</span>
               ${companyMismatch ? `<span class="block text-[10px] text-amber-400">PDF: ${mgrAuditResult.company}</span>` : ''}
             </td>
+            <td class="py-3 px-3 mono text-xs text-blue-300">${dbEmp.commingDate || '—'}</td>
+            <td class="py-3 px-3 text-xs text-slate-300 max-w-[160px] truncate" title="${dbEmp.note || ''}">${dbEmp.note || '—'}</td>
             <td class="py-3 px-3 mono text-xs">
               <span class="text-slate-400">${dbEmp.rpExDate || 'None'}</span>
               ${expiryChanged ? ` → <strong class="text-emerald-400">${pdfEmp.rpExDate}</strong>` : ` <span class="text-emerald-500">✓</span>`}
             </td>
-            <td class="py-3 px-3 text-xs text-slate-400">${pdfEmp.remarks || 'Active'}</td>
             <td class="py-3 px-3 text-right whitespace-nowrap">
               ${(expiryChanged || companyMismatch) ? `
                 <button onclick="managerSyncSingleMatched('${dbEmp.qid}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold rounded">
@@ -1294,8 +1269,9 @@ Each object must follow this exact schema:
                   <th class="py-3 px-3">Employee Name</th>
                   <th class="py-3 px-3">QID Number</th>
                   <th class="py-3 px-3">Company</th>
+                  <th class="py-3 px-3">Coming Date</th>
+                  <th class="py-3 px-3">Note</th>
                   <th class="py-3 px-3">RP Expiry (DB → MOI)</th>
-                  <th class="py-3 px-3">MOI Status</th>
                   <th class="py-3 px-3 text-right">Status</th>
                 </tr>
               </thead>
@@ -1408,9 +1384,6 @@ Each object must follow this exact schema:
     showToast(`Synced ${toUpdate.length} employee records!`, "✅");
   }
 
-  // =========================================================================
-  // EXISTING SYSTEM FUNCTIONS (UNCHANGED)
-  // =========================================================================
   function updateWhatsAppStatusUI(status) {
     const badge = document.getElementById('waStatusBadge');
     if (!badge) return;
@@ -2085,10 +2058,20 @@ Each object must follow this exact schema:
               <span>${e.name}</span>
               ${e.inRenewalReview ? `<span class="px-1.5 py-0.2 rounded text-[9px] bg-yellow-500/20 text-yellow-300 border border-yellow-500/40">IN REVIEW</span>` : ''}
             </div>
-            <div class="text-[10px] text-slate-400 mt-0.5">${e.nationality || ''} ${e.commingDate ? `• <span class="text-blue-400 font-semibold">📅 ${e.commingDate}</span>` : ''}</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">${e.nationality || ''}</div>
           </td>
           <td class="py-3 px-3 mono text-xs font-bold text-gold-400 whitespace-nowrap">${e.qid}</td>
-          <td class="py-3 px-3 text-xs text-slate-300 max-w-[160px] truncate" title="${e.company || '-'}">${e.company || '-'}</td>
+          <td class="py-3 px-3 text-xs text-slate-300 max-w-[140px] truncate" title="${e.company || '-'}">${e.company || '-'}</td>
+          <td class="py-3 px-3 whitespace-nowrap">
+            ${e.commingDate 
+              ? `<span class="mono text-xs font-bold text-blue-400 bg-blue-950/60 px-2 py-0.5 rounded border border-blue-700/40">📅 ${e.commingDate}</span>` 
+              : `<span class="text-slate-600 text-xs">—</span>`}
+          </td>
+          <td class="py-3 px-3 text-xs text-slate-200 max-w-[200px]">
+            ${e.note 
+              ? `<div class="line-clamp-2 text-[11px] text-slate-200 bg-slate-900/70 px-2 py-1 rounded border border-slate-800" title="${e.note.replace(/"/g, '&quot;')}">${e.note}</div>` 
+              : `<span class="text-slate-600 text-xs">—</span>`}
+          </td>
           <td class="py-3 px-3 whitespace-nowrap" onclick="event.stopPropagation()">
             ${firstPhone ? `
               <div class="flex items-center gap-1.5">
@@ -2126,6 +2109,8 @@ Each object must follow this exact schema:
                 <th class="py-3 px-3">Employee Name</th>
                 <th class="py-3 px-3">QID Number</th>
                 <th class="py-3 px-3">Company</th>
+                <th class="py-3 px-3">Coming Date</th>
+                <th class="py-3 px-3">Note</th>
                 <th class="py-3 px-3">Contact & WA</th>
                 <th class="py-3 px-3">RP Expire</th>
                 <th class="py-3 px-3">QID Status</th>
@@ -2180,7 +2165,8 @@ Each object must follow this exact schema:
               <span class="text-yellow-400 font-semibold">RP Expire:</span> 
               <strong class="text-yellow-300 font-bold mono text-xs">${e.rpExDate || 'Not set'}</strong>
             </div>
-            ${e.commingDate ? `<div class="flex justify-between"><span>Coming Date:</span> <strong class="text-blue-400 font-bold">${e.commingDate}</strong></div>` : ''}
+            ${e.commingDate ? `<div class="flex justify-between"><span>Coming Date:</span> <strong class="text-blue-400 font-bold mono">📅 ${e.commingDate}</strong></div>` : ''}
+            ${e.note ? `<div class="bg-slate-950/80 p-2 rounded border border-slate-800 text-[11px] text-slate-200"><span class="text-slate-400 font-semibold">Note:</span> ${e.note}</div>` : ''}
           </div>
 
           <div class="mt-3 p-2 rounded bg-dark-950 border border-slate-800 flex justify-between items-center text-xs">

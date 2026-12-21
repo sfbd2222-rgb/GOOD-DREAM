@@ -16,6 +16,9 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <!-- SheetJS Library for Excel Download & Upload -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
   tailwind.config = {
     theme: {
@@ -341,6 +344,419 @@
   .pro-staff-table td button{padding:5px 7px!important;font-size:11px!important}
   @media(max-width:900px){.pro-staff-table{min-width:1020px}}
 </style>
+
+<style id="pro-scan-style">
+  #proScanBtn{padding:8px 14px;border-radius:10px;font-weight:900;font-size:12.5px;border:0;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,.35)}
+  .pro-scan-mode{background:#eef2f7;color:#1e293b;border:1.5px solid #cbd5e1;cursor:pointer}
+  .pro-scan-mode.active{background:linear-gradient(135deg,#ca8a04,#d4af37);color:#0b1220;border-color:#ca8a04}
+  #pro-scan-reader video{border-radius:16px}
+</style>
+<script id="pro-barcode-scan">
+  var proScanMode='checkin', proScanner=null, proScanBusy=false, proScanHistory=[];
+  function proSetScanMode(mode){
+    proScanMode=mode;
+    document.querySelectorAll('.pro-scan-mode').forEach(function(b){ b.classList.toggle('active',b.dataset.mode===mode); });
+  }
+  function proOpenScanner(){
+    document.getElementById('scanModal').classList.remove('hidden');
+    proSetScanMode(proScanMode||'checkin'); proRenderScanHistory();
+    if(typeof Html5Qrcode==='undefined'){
+      proScanShow('Camera scanner load hoy nai. Internet check kore abar kholo, ba niche QID number likho.',false);
+      return;
+    }
+    if(!proScanner) proScanner=new Html5Qrcode('pro-scan-reader');
+    proScanner.start({facingMode:'environment'},{fps:10,qrbox:{width:280,height:160}},
+      function(text){ proHandleScan(text); },
+      function(){}
+    ).catch(function(){
+      proScanShow('Camera khula jay nai. Browser-e camera permission dao, ba niche QID number likho.',false);
+    });
+  }
+  async function proCloseScanner(){
+    document.getElementById('scanModal').classList.add('hidden');
+    if(proScanner){ try{ await proScanner.stop(); }catch(e){} }
+  }
+  function proScanShow(msg,ok){
+    var el=document.getElementById('pro-scan-result');
+    el.textContent=msg; el.classList.remove('hidden');
+    el.style.background=ok?'#f0fdf4':'#fef2f2';
+    el.style.color=ok?'#14532d':'#991b1b';
+    el.style.borderColor=ok?'#86efac':'#fca5a5';
+  }
+  function proScanManual(){
+    var v=document.getElementById('pro-scan-manual').value;
+    if(v) proHandleScan(v);
+  }
+  function proNowText(){
+    var d=new Date();
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+
+           String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  }
+  var proScannedQid=null;
+  function proEsc(v){ return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function proShowScannedProfile(emp){
+    proScannedQid=String(emp.qid);
+    var days=(typeof getDaysRemaining==='function')?getDaysRemaining(emp.rpExDate):999;
+    var status=days===999?'RP date nai':(days<0?'EXPIRED ('+Math.abs(days)+'d)':'VALID ('+days+'d)');
+    var statusColor=days<0?'#b91c1c':'#15803d';
+    var phones=(typeof proSplitPhones==='function')?proSplitPhones(emp.phone||'').join('<br>'):(emp.phone||'—');
+    var dob=(typeof proFormatDobYYYYMMDD==='function')?(proFormatDobYYYYMMDD(emp.dob||'')||'—'):(emp.dob||'—');
+    var row=function(label,value){ return '<div style="display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid #e8edf5"><span style="color:#64748b;font-weight:700;font-size:12.5px">'+label+'</span><span style="color:#0f172a;font-weight:800;font-size:13.5px;text-align:right">'+value+'</span></div>'; };
+    document.getElementById('pro-scan-profile').innerHTML=
+      '<div style="border-radius:20px;overflow:hidden;border:1.5px solid #e2e8f0;box-shadow:0 14px 36px rgba(15,23,42,.14);background:#fff">'
+      +'<div style="background:linear-gradient(135deg,#0f2040,#1e3a5f);padding:18px;color:#fff">'
+      +'<div style="font-size:11px;font-weight:900;letter-spacing:.12em;color:#facc15">SFBD STAFF PROFILE</div>'
+      +'<div style="font-size:21px;font-weight:900;margin-top:4px">'+proEsc(emp.name)+'</div>'
+      +'<div style="font-size:13px;font-weight:700;color:#cbd5e1;margin-top:2px">QID: '+proEsc(emp.qid)+' • '+proEsc(emp.company||'—')+'</div>'
+      +'<div style="display:inline-block;margin-top:10px;padding:5px 12px;border-radius:99px;background:#fff;color:'+statusColor+';font-weight:900;font-size:12.5px">'+status+'</div>'
+      +'</div><div style="padding:6px 18px 14px">'
+      +row('Nationality',proEsc(emp.nationality||'—'))
+      +row('Date of Birth',proEsc(dob))
+      +row('Phone',phones||'—')
+      +row('RP Expire',proEsc(emp.rpExDate||'—'))
+      +row('Coming Date',proEsc(emp.commingDate||'—'))
+      +row('Balance Due','<span style="color:'+((emp.due||0)>0?'#dc2626':'#15803d')+'">'+(emp.due||0).toLocaleString()+' QAR</span>')
+      +row('Note',proEsc(emp.note||'—'))
+      +'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px 18px">'
+      +'<button type="button" class="pro-scan-action-btn" onclick="proScanAction(\'checkin\')" style="padding:13px;border:0;border-radius:13px;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;font-weight:900;font-size:14px;cursor:pointer">Check-In</button>'
+      +'<button type="button" class="pro-scan-action-btn" onclick="proScanAction(\'checkout\')" style="padding:13px;border:0;border-radius:13px;background:linear-gradient(135deg,#b91c1c,#ef4444);color:#fff;font-weight:900;font-size:14px;cursor:pointer">Check-Out</button>'
+      +'<button type="button" class="pro-scan-action-btn" onclick="proScanAction(\'renew\')" style="padding:13px;border:0;border-radius:13px;background:linear-gradient(135deg,#ca8a04,#d4af37);color:#0b1220;font-weight:900;font-size:14px;cursor:pointer">Profile Print</button>'
+      +'<button type="button" class="pro-scan-action-btn" onclick="proScanAction(\'payment\')" style="padding:13px;border:0;border-radius:13px;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;font-weight:900;font-size:14px;cursor:pointer">Payment Nao</button>'
+      +'<button type="button" class="pro-scan-action-btn" onclick="proScanAction(\'profile\')" style="grid-column:1/-1;padding:12px;border-radius:13px;background:#0f2040;color:#fff;border:0;font-weight:900;font-size:14px;cursor:pointer">Full Profile Kholo</button>'
+      +'</div></div>';
+    document.getElementById('pro-scan-profile').classList.remove('hidden');
+    document.getElementById('pro-scan-profile').scrollIntoView({behavior:'smooth',block:'nearest'});
+  }
+  async function proScanAction(action){
+    var emp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===String(proScannedQid);});
+    if(!emp) return;
+    if(window.proScanSaving) return;
+    var today=proNowText().slice(0,10);
+    if(action==='checkin' && String(emp.checkInAt||'').slice(0,10)===today && String(emp.checkOutAt||'').slice(0,10)!==today){
+      proScanShow('Already Check-In hoyeche ajke: '+emp.name+' ('+emp.checkInAt+')',false); return;
+    }
+    if(action==='checkout' && String(emp.checkOutAt||'').slice(0,10)===today){
+      proScanShow('Already Check-Out hoyeche ajke: '+emp.name+' ('+emp.checkOutAt+')',false); return;
+    }
+    if(action==='renew' && emp.inRenewalReview){
+      proScanShow('Already Renew List-e ache: '+emp.name,false); return;
+    }
+    if(action!=='payment' && action!=='profile'){
+      window.proScanSaving=true;
+      document.querySelectorAll('.pro-scan-action-btn').forEach(function(b){ b.disabled=true; b.style.opacity='.55'; });
+      setTimeout(function(){ window.proScanSaving=false; },4000);
+    }
+    var now=proNowText(), msg='';
+    if(action==='checkin'){
+      emp.checkInAt=now; emp.checkOutAt=''; emp.commingDate=now.slice(0,10);
+      msg='Check-In hoyeche: '+emp.name+' ('+now+')';
+    }else if(action==='checkout'){
+      emp.checkOutAt=now;
+      msg='Check-Out hoyeche: '+emp.name+' ('+now+')';
+    }else if(action==='renew'){
+      emp.inRenewalReview=true; emp.renewalRequestedDate=now;
+      msg='Renew List-e fela hoyeche: '+emp.name;
+    }else if(action==='payment'||action==='profile'){
+      await proCloseScanner();
+      if(typeof openEmployeeModal==='function') openEmployeeModal(emp.qid);
+      return;
+    }
+    if(typeof postToSheet==='function') postToSheet('addOrUpdate',{employee:emp});
+    proSaveAttendance(emp,action,now); proRenderScanHistory();
+    if(typeof proFirebaseSaveScan==='function') proFirebaseSaveScan(emp,action,now);
+    proScanShow(msg+' — Firebase-e save hoyeche, onno device-e live dekhabe.',true);
+    proShowScannedProfile(emp);
+    if(navigator.vibrate) navigator.vibrate(120);
+  }
+  async function proHandleScan(text){
+    if(proScanBusy) return;
+    var m=String(text||'').replace(/[^0-9]/g,' ').match(/[23]\d{10}/);
+    if(!m){ proScanShow('Barcode theke QID number paoa jay nai. Abar scan koro.',false); return; }
+    var emp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===m[0];});
+    if(!emp){ proScanShow('QID '+m[0]+' system-e nai. Age Add Staff diye jog koro.',false); return; }
+    proScanBusy=true;
+    proShowScannedProfile(emp);
+    proScanShow('Profile paoa geche: '+emp.name,true);
+    if(navigator.vibrate) navigator.vibrate(120);
+    setTimeout(function(){ proScanBusy=false; },1500);
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var btn=document.createElement('button');
+    btn.id='proScanBtn'; btn.type='button'; btn.textContent='Scan ID';
+    btn.onclick=proOpenScanner;
+    var addBtn=[].slice.call(document.querySelectorAll('header button')).filter(function(b){return /add staff/i.test(b.textContent);})[0];
+    if(addBtn&&addBtn.parentNode) addBtn.parentNode.insertBefore(btn,addBtn);
+  });
+</script>
+
+<script id="pro-attendance-log">
+  function proAttendanceLog(){
+    try{ return JSON.parse(localStorage.getItem('sfbd_attendance_log')||'[]'); }catch(e){ return []; }
+  }
+  function proSaveAttendance(emp,type,time){
+    var log=proAttendanceLog();
+    log.unshift({qid:String(emp.qid),name:emp.name||'',company:emp.company||'',type:type,time:time});
+    try{ localStorage.setItem('sfbd_attendance_log',JSON.stringify(log.slice(0,2000))); }catch(e){}
+  }
+  function proRenderScanHistory(){
+    var el=document.getElementById('pro-scan-history'); if(!el) return;
+    var log=proAttendanceLog();
+    if(!log.length){ el.textContent='Ekono scan hoy nai.'; return; }
+    var label={checkin:'Check-In',checkout:'Check-Out',renew:'Renew List'};
+    el.innerHTML=log.slice(0,8).map(function(r){
+      return '<div>'+r.time+' — <b>'+(label[r.type]||r.type)+'</b>: '+r.name+' ('+r.qid+')</div>';
+    }).join('');
+  }
+  function proDownloadAttendance(){
+    var log=proAttendanceLog();
+    if(!log.length){ alert('Attendance history khali.'); return; }
+    var label={checkin:'Check-In',checkout:'Check-Out',renew:'Renew List'};
+    var rows=log.map(function(r){return {'Date & Time':r.time,'Type':label[r.type]||r.type,'Name':r.name,'QID':r.qid,'Company':r.company};});
+    if(typeof XLSX!=='undefined'){
+      var ws=XLSX.utils.json_to_sheet(rows), wb=XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb,ws,'Attendance');
+      XLSX.writeFile(wb,'SFBD-Attendance.xlsx');
+    }
+  }
+  // staff profile-e last check-in/out dekhao
+  document.addEventListener('DOMContentLoaded',function(){
+    var qidEl=document.getElementById('m-qid'); if(!qidEl) return;
+    var box=document.createElement('div');
+    box.id='pro-profile-attendance';
+    box.style.cssText='margin-top:10px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1.5px solid #86efac;color:#14532d;font-weight:800;font-size:13px;display:none';
+    qidEl.closest('div').appendChild(box);
+    new MutationObserver(function(){
+      var qid=String(qidEl.textContent||'').replace(/\D/g,'');
+      var emp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===qid;});
+      var log=proAttendanceLog().filter(function(r){return r.qid===qid;});
+      var lastIn=(emp&&emp.checkInAt)||(log.find(function(r){return r.type==='checkin';})||{}).time||'';
+      var lastOut=(emp&&emp.checkOutAt)||(log.find(function(r){return r.type==='checkout';})||{}).time||'';
+      if(lastIn||lastOut){
+        box.style.display='block';
+        box.textContent='Last Check-In: '+(lastIn||'—');
+      }else box.style.display='none';
+    }).observe(qidEl,{childList:true,characterData:true,subtree:true});
+  });
+</script>
+
+<script id="pro-firebase-live">
+  var PRO_FIREBASE_URL='https://sfbdmanagment-default-rtdb.firebaseio.com';
+  var proDb=null, proDeviceId='';
+  try{
+    proDeviceId=localStorage.getItem('sfbd_device_id')||'';
+    if(!proDeviceId){ proDeviceId='dev-'+Math.random().toString(36).slice(2,10); localStorage.setItem('sfbd_device_id',proDeviceId); }
+  }catch(e){ proDeviceId='dev-unknown'; }
+  function proFirebaseInit(){
+    if(proDb) return proDb;
+    try{
+      if(typeof firebase==='undefined') return null;
+      if(!firebase.apps.length) firebase.initializeApp({databaseURL:PRO_FIREBASE_URL});
+      proDb=firebase.database();
+      return proDb;
+    }catch(e){ return null; }
+  }
+  function proFirebaseSaveScan(emp,action,time){
+    var db=proFirebaseInit(); if(!db) return;
+    var record={qid:String(emp.qid),name:emp.name||'',company:emp.company||'',action:action,time:time,device:proDeviceId,ts:Date.now()};
+    try{
+      db.ref('sfbd/scans').push(record);
+      db.ref('sfbd/lastScan').set(record);
+      db.ref('sfbd/attendance/'+String(emp.qid)).set({name:emp.name||'',checkInAt:emp.checkInAt||'',checkOutAt:emp.checkOutAt||'',lastAction:action,lastTime:time});
+    }catch(e){}
+  }
+  function proShowLiveProfile(record){
+    var emp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===String(record.qid);});
+    var label={checkin:'Check-In',checkout:'Check-Out',renew:'Renew List'}[record.action]||record.action;
+    var old=document.getElementById('pro-live-popup'); if(old) old.remove();
+    var box=document.createElement('div');
+    box.id='pro-live-popup';
+    box.style.cssText='position:fixed;top:16px;right:16px;z-index:9999;width:min(380px,calc(100vw - 32px));background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(15,23,42,.35);overflow:hidden;border:1.5px solid #e2e8f0;font-family:Inter,Arial,sans-serif';
+    var body=emp?('QID: '+emp.qid+'<br>Company: '+(emp.company||'—')+'<br>RP Expire: '+(emp.rpExDate||'—')+'<br>Due: '+(emp.due||0).toLocaleString()+' QAR')
+                 :('QID: '+record.qid+'<br>Company: '+(record.company||'—'));
+    box.innerHTML='<div style="background:linear-gradient(135deg,#0f2040,#1e3a5f);color:#fff;padding:16px 18px">'
+      +'<div style="font-size:11px;font-weight:900;letter-spacing:.12em;color:#facc15">LIVE SCAN — '+label.toUpperCase()+'</div>'
+      +'<div style="font-size:20px;font-weight:900;margin-top:3px">'+String(record.name||'').replace(/</g,'&lt;')+'</div>'
+      +'<div style="font-size:12.5px;font-weight:700;color:#cbd5e1">'+record.time+'</div></div>'
+      +'<div style="padding:14px 18px;font-weight:700;font-size:13.5px;color:#1e293b;line-height:1.8">'+body+'</div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px 18px">'
+      +'<button id="pro-live-open" style="padding:12px;border:0;border-radius:12px;background:#0f2040;color:#fff;font-weight:900;cursor:pointer">Full Profile</button>'
+      +'<button id="pro-live-close" style="padding:12px;border-radius:12px;background:#f1f5f9;color:#334155;border:1.5px solid #cbd5e1;font-weight:900;cursor:pointer">Close</button></div>';
+    document.body.appendChild(box);
+    document.getElementById('pro-live-close').onclick=function(){ box.remove(); };
+    document.getElementById('pro-live-open').onclick=function(){
+      box.remove();
+      if(emp && typeof openEmployeeModal==='function') openEmployeeModal(emp.qid);
+    };
+    if(typeof showToast==='function') showToast(label+': '+record.name,'✅');
+    setTimeout(function(){ if(box.parentNode) box.remove(); },30000);
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var db=proFirebaseInit(); if(!db) return;
+    var first=true;
+    db.ref('sfbd/lastScan').on('value',function(snap){
+      var record=snap.val();
+      if(first){ first=false; return; }
+      if(!record || record.device===proDeviceId) return;
+      if(Date.now()-(record.ts||0)>120000) return;
+      proShowLiveProfile(record);
+      if(typeof silentBackgroundSync==='function') setTimeout(function(){ silentBackgroundSync(false); },2500);
+    });
+  });
+</script>
+
+<style id="pro-mobile-scan">
+  @media(max-width:640px){
+    #scanModal{padding:8px!important;align-items:flex-start!important}
+    #scanModal>div{max-width:100%!important;width:100%!important;padding:14px!important;border-radius:18px!important;max-height:96vh!important}
+    #pro-scan-modes{grid-template-columns:repeat(2,1fr)!important}
+    .pro-scan-mode{padding:13px 6px!important;font-size:14px!important}
+    #pro-scan-reader{min-height:220px!important}
+    #pro-scan-profile>div{border-radius:16px!important}
+    #pro-live-popup{top:10px!important;right:10px!important;left:10px!important;width:auto!important}
+    header .flex-wrap{row-gap:8px}
+    #proScanBtn,#proInstallBtn,#proThemeBtn{padding:9px 12px!important;font-size:13px!important}
+    main{padding-left:8px!important;padding-right:8px!important}
+    .pro-insight .vl{font-size:18px!important}
+  }
+</style>
+
+<style id="pro-profile-design">
+  #employeeModal>div{max-width:980px!important;border-radius:22px!important}
+  #employeeModal label{font-size:12.5px!important;font-weight:800!important;color:#475569!important}
+  #employeeModal input,#employeeModal select,#employeeModal textarea{padding:11px 12px!important;border-radius:12px!important;font-size:14px!important;font-weight:700}
+  #employeeModal h4{font-size:13px!important;letter-spacing:.05em}
+  .pro-hero{border-radius:20px;overflow:hidden;border:1.5px solid #e2e8f0;box-shadow:0 16px 40px rgba(15,23,42,.13);margin-bottom:20px;background:#fff}
+  .pro-hero-top{background:linear-gradient(135deg,#0f2040,#1e3a5f 60%,#7a5a08);color:#fff;padding:22px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  .pro-avatar{width:76px;height:76px;border-radius:22px;background:linear-gradient(135deg,#ca8a04,#facc15);color:#0b1220;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;flex:0 0 auto;box-shadow:0 10px 26px rgba(0,0,0,.3)}
+  .pro-hero-name{font-size:25px;font-weight:900;line-height:1.15}
+  .pro-hero-sub{font-size:13.5px;font-weight:700;color:#cbd5e1;margin-top:4px}
+  .pro-chip{display:inline-block;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);font-size:12.5px;font-weight:800;margin:8px 6px 0 0}
+  .pro-hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;background:#fff}
+  .pro-stat{padding:15px 16px;border-right:1px solid #e8edf5}
+  .pro-stat:last-child{border-right:0}
+  .pro-stat .lb{font-size:11px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#64748b}
+  .pro-stat .vl{font-size:17px;font-weight:900;color:#0f172a;margin-top:4px;word-break:break-word}
+  @media(max-width:640px){
+    #employeeModal{padding:0!important;align-items:stretch!important}
+    #employeeModal>div{max-width:100%!important;width:100%!important;max-height:100vh!important;height:100vh;border-radius:0!important;padding:16px!important}
+    .pro-hero-top{padding:18px;gap:14px}
+    .pro-avatar{width:60px;height:60px;font-size:24px;border-radius:18px}
+    .pro-hero-name{font-size:21px}
+    .pro-hero-stats{grid-template-columns:repeat(2,1fr)}
+    .pro-stat{border-bottom:1px solid #e8edf5}
+    #employeeModal input,#employeeModal select,#employeeModal textarea{font-size:16px!important}
+    #employeeModal .grid-cols-2{grid-template-columns:1fr 1fr!important}
+  }
+</style>
+<script id="pro-profile-hero-js">
+  function proRenderProfileHero(){
+    var qidEl=document.getElementById('m-qid'), hero=document.getElementById('pro-profile-hero');
+    if(!qidEl||!hero) return;
+    var qid=String(qidEl.textContent||'').replace(/\D/g,'');
+    var emp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===qid;});
+    if(!emp){ hero.innerHTML=''; return; }
+    var esc=function(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');};
+    var initials=String(emp.name||'?').trim().split(/\s+/).slice(0,2).map(function(w){return w[0];}).join('').toUpperCase();
+    var days=(typeof getDaysRemaining==='function')?getDaysRemaining(emp.rpExDate):999;
+    var status=days===999?'RP Date Nai':(days<0?'EXPIRED '+Math.abs(days)+'d':'VALID '+days+'d');
+    var dob=(typeof proFormatDobYYYYMMDD==='function')?(proFormatDobYYYYMMDD(emp.dob||'')||'—'):(emp.dob||'—');
+    var phones=(typeof proSplitPhones==='function')?proSplitPhones(emp.phone||'').join(', '):(emp.phone||'—');
+    hero.innerHTML='<div class="pro-hero"><div class="pro-hero-top">'
+      +'<div class="pro-avatar">'+esc(initials)+'</div><div style="flex:1;min-width:220px">'
+      +'<div style="font-size:11px;font-weight:900;letter-spacing:.13em;color:#facc15">SFBD STAFF PROFILE</div>'
+      +'<div class="pro-hero-name">'+esc(emp.name)+'</div>'
+      +'<div class="pro-hero-sub">'+esc(emp.company||'—')+'</div>'
+      +'<span class="pro-chip">QID: '+esc(emp.qid)+'</span>'
+      +'<span class="pro-chip">'+esc(emp.nationality||'—')+'</span>'
+      +'<span class="pro-chip">'+status+'</span>'
+      +(emp.inRenewalReview?'<span class="pro-chip">Renew List-e Ache</span>':'')
+      +'</div></div><div class="pro-hero-stats">'
+      +'<div class="pro-stat"><div class="lb">RP Expire</div><div class="vl" style="color:'+(days<0?'#dc2626':'#15803d')+'">'+esc(emp.rpExDate||'—')+'</div></div>'
+      +'<div class="pro-stat"><div class="lb">Balance Due</div><div class="vl" style="color:'+((emp.due||0)>0?'#dc2626':'#15803d')+'">'+(emp.due||0).toLocaleString()+' QAR</div></div>'
+      +'<div class="pro-stat"><div class="lb">Coming Date</div><div class="vl">'+esc(emp.commingDate||'—')+'</div></div>'
+      +'<div class="pro-stat"><div class="lb">Last Check-In</div><div class="vl">'+esc(emp.checkInAt||'—')+'</div></div>'
+      +'<div class="pro-stat"><div class="lb">Date of Birth</div><div class="vl">'+esc(dob)+'</div></div>'
+      +'<div class="pro-stat"><div class="lb">Phone</div><div class="vl">'+esc(phones||'—')+'</div></div>'
+      +'<div class="pro-stat"><div class="lb">Total Paid</div><div class="vl" style="color:#15803d">'+(emp.pay||0).toLocaleString()+' QAR</div></div>'
+      +'<div class="pro-stat"><div class="lb">Last Check-Out</div><div class="vl">'+esc(emp.checkOutAt||'—')+'</div></div>'
+      +'</div><div class="pro-hero-actions">'
+      +((typeof proSplitPhones==='function'&&proSplitPhones(emp.phone||'')[0])?'<a href="tel:'+proSplitPhones(emp.phone||'')[0]+'" style="background:linear-gradient(135deg,#15803d,#22c55e);color:#fff">Call Koro</a>':'')
+      +'<button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+emp.qid+'\');if(typeof showToast===\'function\')showToast(\'QID copied\',\'✅\')" style="background:#0f2040;color:#fff">QID Copy</button>'
+      +'<button type="button" onclick="proPrintProfile()" style="background:linear-gradient(135deg,#ca8a04,#d4af37);color:#0b1220">Profile Print</button>'
+      +'</div></div>';
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    var qidEl=document.getElementById('m-qid'); if(!qidEl) return;
+    new MutationObserver(proRenderProfileHero).observe(qidEl,{childList:true,characterData:true,subtree:true});
+  });
+</script>
+
+<style id="pro-profile-v2">
+  .pro-hero{border:0!important;box-shadow:0 22px 50px rgba(15,32,64,.22)!important;border-radius:24px!important}
+  .pro-hero-top{background:radial-gradient(520px 220px at 92% -40px,rgba(250,204,21,.35),transparent 60%),radial-gradient(420px 200px at -40px 110%,rgba(37,99,235,.45),transparent 60%),linear-gradient(135deg,#0a1830,#14315e 55%,#6d5206)!important;padding:26px!important}
+  .pro-avatar{border:3px solid rgba(255,255,255,.75);box-shadow:0 14px 34px rgba(0,0,0,.4),0 0 0 6px rgba(250,204,21,.18)!important}
+  .pro-chip{background:rgba(255,255,255,.16)!important;backdrop-filter:blur(6px)}
+  .pro-hero-stats{gap:12px!important;padding:16px;background:linear-gradient(180deg,#f8fafc,#ffffff)!important}
+  .pro-stat{border:1.5px solid #e8edf5!important;border-radius:16px;background:#fff;box-shadow:0 6px 18px rgba(15,23,42,.05)}
+  .pro-stat .vl{font-size:16px!important}
+  .pro-hero-actions{display:flex;gap:10px;flex-wrap:wrap;padding:0 16px 18px;background:#fff}
+  .pro-hero-actions button,.pro-hero-actions a{flex:1;min-width:130px;text-align:center;padding:13px 10px;border-radius:14px;font-weight:900;font-size:13.5px;border:0;cursor:pointer;text-decoration:none}
+  #employeeModal .space-y-3.bg-dark-900\/80,#employeeModal .space-y-3[class*="bg-dark"]{border-radius:18px!important}
+  @media(max-width:640px){
+    .pro-hero-stats{gap:9px!important;padding:12px}
+    .pro-stat{padding:12px!important}
+    .pro-hero-actions button,.pro-hero-actions a{min-width:calc(50% - 6px)}
+  }
+</style>
+
+<script id="pro-profile-actions">
+  function proProfileRenew(){
+    var qidEl=document.getElementById('m-qid');
+    var qid=qidEl?String(qidEl.textContent||'').replace(/\D/g,''):'';
+    var emp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===qid;});
+    if(!emp) return;
+    if(emp.inRenewalReview){ if(typeof showToast==='function') showToast('Already Renew List-e ache','✅'); return; }
+    emp.inRenewalReview=true;
+    emp.renewalRequestedDate=(typeof proNowText==='function')?proNowText():'';
+    if(typeof postToSheet==='function') postToSheet('addOrUpdate',{employee:emp});
+    if(typeof proFirebaseSaveScan==='function') proFirebaseSaveScan(emp,'renew',emp.renewalRequestedDate);
+    if(typeof proRenderProfileHero==='function') proRenderProfileHero();
+    if(typeof showToast==='function') showToast('Renew List-e fela hoyeche: '+emp.name,'✅');
+  }
+</script>
+
+<script id="pro-print-profile">
+  function proPrintProfile(){
+    var qid=String(window.proScannedQid||'').replace(/\D/g,'');
+    if(!qid){ var el=document.getElementById('m-qid'); qid=el?String(el.textContent||'').replace(/\D/g,''):''; }
+    var emp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===qid;});
+    if(!emp){ alert('Profile paoa jay nai.'); return; }
+    var esc=function(v){return String(v||'—').replace(/&/g,'&amp;').replace(/</g,'&lt;');};
+    var days=(typeof getDaysRemaining==='function')?getDaysRemaining(emp.rpExDate):999;
+    var status=days===999?'—':(days<0?'EXPIRED ('+Math.abs(days)+'d)':'VALID ('+days+'d)');
+    var dob=(typeof proFormatDobYYYYMMDD==='function')?(proFormatDobYYYYMMDD(emp.dob||'')||'—'):(emp.dob||'—');
+    var phones=(typeof proSplitPhones==='function')?proSplitPhones(emp.phone||'').join(', '):(emp.phone||'—');
+    var row=function(l,v){return '<tr><td style="padding:10px 14px;color:#64748b;font-weight:700;border-bottom:1px solid #e8edf5;width:38%">'+l+'</td><td style="padding:10px 14px;color:#0f172a;font-weight:800;border-bottom:1px solid #e8edf5">'+v+'</td></tr>';};
+    var w=window.open('','_blank');
+    if(!w){ alert('Popup block hoyeche. Browser-e popup allow koro.'); return; }
+    w.document.write('<!DOCTYPE html><html><head><title>'+esc(emp.name)+' — SFBD Profile</title><meta charset="utf-8">'
+      +'<style>body{font-family:Arial,sans-serif;margin:28px;color:#0f172a}.card{max-width:720px;margin:auto;border:2px solid #0f2040;border-radius:18px;overflow:hidden}'
+      +'.head{background:linear-gradient(135deg,#0f2040,#1e3a5f);color:#fff;padding:24px}.brand{color:#facc15;font-size:12px;font-weight:900;letter-spacing:2px}'
+      +'.name{font-size:27px;font-weight:900;margin-top:5px}.sub{color:#cbd5e1;font-weight:700;margin-top:4px}'
+      +'table{width:100%;border-collapse:collapse}.foot{padding:14px;text-align:center;color:#64748b;font-size:12px;font-weight:700}'
+      +'@media print{body{margin:8px}}</style></head><body><div class="card">'
+      +'<div class="head"><div class="brand">SFBD MANAGEMENT SYSTEM</div><div class="name">'+esc(emp.name)+'</div>'
+      +'<div class="sub">QID: '+esc(emp.qid)+' • '+esc(emp.company)+'</div></div><table>'
+      +row('QID Status',status)+row('Nationality',esc(emp.nationality))+row('Date of Birth',esc(dob))
+      +row('Phone',esc(phones))+row('RP Issue Date',esc(emp.rpIssueDate))+row('RP Expire Date',esc(emp.rpExDate))
+      +row('Coming Date',esc(emp.commingDate))+row('Total Fee',(emp.total||0).toLocaleString()+' QAR')
+      +row('Total Paid',(emp.pay||0).toLocaleString()+' QAR')+row('Balance Due',(emp.due||0).toLocaleString()+' QAR')
+      +row('Last Check-In',esc(emp.checkInAt))+row('Last Check-Out',esc(emp.checkOutAt))+row('Note',esc(emp.note))
+      +'</table><div class="foot">Generated by SFBD Management System</div></div>'
+      +'<script>window.onload=function(){window.print();}<\/script></body></html>');
+    w.document.close();
+  }
+</script>
 </head>
 <body class="min-h-screen pb-12 selection:bg-gold-500 selection:text-dark-950">
 
@@ -876,15 +1292,11 @@
             <span id="m-status-badge"></span>
           </div>
           <p class="text-xs text-slate-400 mt-1">QID: <span id="m-qid" class="mono font-bold text-gold-400">---</span> • <span id="m-company">---</span></p>
-          <div class="flex flex-wrap gap-2 mt-3">
-            <button type="button" onclick="proMoiCheck()" class="px-4 py-2.5 rounded-xl font-black text-[13px] text-white shadow" style="background:linear-gradient(135deg,#7a1f3d,#a4133c)">MOI Check — QID Copy + Site Open</button>
-            <button type="button" onclick="proCopyDob('m-input-dob',this)" class="px-4 py-2.5 rounded-xl font-black text-[13px] shadow" style="background:linear-gradient(135deg,#ca8a04,#d4af37);color:#0b1220">Copy DOB (YYYY/MM/DD)</button>
-          </div>
-          <p class="text-[11.5px] mt-1.5" style="color:#64748b;font-weight:600">1) MOI button chaple QID copy hoye site khulbe, QID box-e paste koro &nbsp; 2) Fire eshe Copy DOB chaple DOB copy hobe, MOI-te paste koro &nbsp; 3) Captcha code nije likhe Search</p>
         </div>
         <button onclick="closeModal('employeeModal')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm transition">✕</button>
       </div>
 
+      <div id="pro-profile-hero"></div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div class="space-y-3 bg-dark-900/80 p-4 rounded-xl border border-slate-800 text-xs">
           <h4 class="font-bold text-gold-400 uppercase border-b border-slate-800 pb-2">👤 Personal & QID Info</h4>
@@ -2461,6 +2873,15 @@ Each object must follow this exact schema:
   }
 
   function populateCompanyDropdowns(selectedValModal = '', selectedValAdd = '') {
+    // profile khula thakle sync-e company jeno khali na hoy
+    const _modalNow = document.getElementById('m-input-company');
+    if (!selectedValModal && _modalNow && _modalNow.value && _modalNow.value !== '__ADD_NEW__') {
+      selectedValModal = _modalNow.value;
+    }
+    const _addNow = document.getElementById('add-company');
+    if (!selectedValAdd && _addNow && _addNow.value && _addNow.value !== '__ADD_NEW__') {
+      selectedValAdd = _addNow.value;
+    }
     const listToRender = [...customCompanies];
     if (selectedValModal && !listToRender.some(c => String(c).trim().toLowerCase() === String(selectedValModal).trim().toLowerCase())) {
       listToRender.unshift(String(selectedValModal).trim());
@@ -3648,5 +4069,35 @@ Each object must follow this exact schema:
       proInsights(); setInterval(proInsights,4000);
     });
   </script>
+
+  <!-- MODAL: BARCODE SCAN -->
+  <div id="scanModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md hidden">
+    <div class="gold-glass rounded-2xl w-full max-w-lg p-5 space-y-4 max-h-[92vh] overflow-y-auto" style="background:#fff">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="font-black text-lg" style="color:#0f2040">ID Barcode Scan</h3>
+          <p class="text-[12.5px] font-semibold" style="color:#64748b">Age kaj select koro, tarpor ID-r pichoner barcode camera-r shamne dharo.</p>
+        </div>
+        <button onclick="proCloseScanner()" class="w-9 h-9 rounded-xl font-black" style="background:#fee2e2;color:#b91c1c;border:1.5px solid #fca5a5">✕</button>
+      </div>
+      <div class="grid grid-cols-3 gap-2" id="pro-scan-modes">
+        <button type="button" data-mode="checkin" onclick="proSetScanMode('checkin')" class="pro-scan-mode px-2 py-3 rounded-xl font-black text-[12.5px]">Check-In</button>
+        <button type="button" data-mode="checkout" onclick="proSetScanMode('checkout')" class="pro-scan-mode px-2 py-3 rounded-xl font-black text-[12.5px]">Check-Out</button>
+        <button type="button" data-mode="payment" onclick="proSetScanMode('payment')" class="pro-scan-mode px-2 py-3 rounded-xl font-black text-[12.5px]">Payment</button>
+      </div>
+      <div id="pro-scan-reader" class="rounded-2xl overflow-hidden" style="background:#0b1220;min-height:240px"></div>
+      <div id="pro-scan-profile" class="hidden"></div>
+      <div id="pro-scan-result" class="rounded-xl p-3 font-bold text-[13.5px] hidden" style="background:#f0fdf4;color:#14532d;border:1.5px solid #86efac"></div>
+      <div class="flex gap-2">
+        <input type="text" id="pro-scan-manual" inputmode="numeric" placeholder="Camera na cholle QID number likho" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl font-bold" style="border:1.5px solid #cbd5e1">
+        <button type="button" onclick="proScanManual()" class="px-4 py-2.5 rounded-xl font-black text-white" style="background:#0f2040">OK</button>
+      </div>
+      <div>
+        <div class="font-black text-[12px] uppercase tracking-wide" style="color:#64748b">Recent Scan</div>
+        <button type="button" onclick="proDownloadAttendance()" class="mt-2 px-3 py-2 rounded-xl font-black text-[12.5px] text-white" style="background:#15803d">Attendance Excel Download</button>
+        <div id="pro-scan-history" class="mt-1.5 space-y-1 text-[13px] font-semibold" style="color:#334155">Ekono scan hoy nai.</div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

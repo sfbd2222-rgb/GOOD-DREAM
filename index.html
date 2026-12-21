@@ -2,8 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>SFBD MANAGEMENT SYSTEM</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SFBD Management System</title>
+<meta name="description" content="SFBD Management System — Staff, QID, Company, Due and Payment Management">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23d4af37%27/%3E%3Ctext x=%2732%27 y=%2742%27 font-family=%27Arial%27 font-size=%2724%27 font-weight=%27900%27 text-anchor=%27middle%27 fill=%27%230b1220%27%3ESF%3C/text%3E%3C/svg%3E">
 <!-- Tailwind CSS -->
 <script src="https://cdn.tailwindcss.com"></script>
 <!-- SheetJS Library for Excel Download & Upload -->
@@ -45,6 +48,249 @@
     #receiptPrintArea { position: fixed; left: 0; top: 0; width: 100%; background: white !important; color: black !important; padding: 20px; }
   }
 </style>
+
+<style id="sfbd-pro-theme">
+  :root{--pro-gold:#d4af37;--pro-bg:#070b14;--pro-card:#0e1626;--pro-line:rgba(212,175,55,.22)}
+  html{scroll-behavior:smooth}
+  body{background:radial-gradient(900px 420px at 85% -80px,rgba(212,175,55,.14),transparent 60%),radial-gradient(700px 380px at -10% 0,rgba(37,99,235,.10),transparent 55%),var(--pro-bg)!important;padding-bottom:92px}
+  /* readable sizes: lift the tiny labels */
+  [class*="text-[9px]"]{font-size:11px!important}
+  [class*="text-[10px]"]{font-size:12px!important}
+  [class*="text-[11px]"]{font-size:12.5px!important}
+  .text-xs{font-size:13px!important;line-height:1.45!important}
+  button{min-height:38px;transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
+  button:active{transform:scale(.97)}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pro-gold);outline-offset:2px}
+  input,select,textarea{border-radius:10px!important}
+  @media(max-width:640px){input,select,textarea{font-size:16px!important} header h1{font-size:15px!important}}
+  .gold-glass{border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  main .gold-glass{transition:transform .18s ease,border-color .18s ease}
+  main .gold-glass:hover{transform:translateY(-2px);border-color:rgba(212,175,55,.45)}
+  table thead th{position:sticky;top:0;background:#0b1220;z-index:2}
+  ::selection{background:var(--pro-gold);color:#0b1220}
+  /* mobile bottom navigation */
+  #proBottomNav{position:fixed;left:10px;right:10px;bottom:10px;z-index:45;display:none;grid-template-columns:repeat(5,1fr);gap:4px;padding:7px;border-radius:18px;background:rgba(10,16,30,.94);backdrop-filter:blur(14px);border:1px solid var(--pro-line);box-shadow:0 16px 40px rgba(0,0,0,.55)}
+  #proBottomNav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:12px;color:#94a3b8;font-size:11px;font-weight:700;background:transparent;border:0;cursor:pointer}
+  #proBottomNav button .ic{font-size:17px;line-height:1}
+  #proBottomNav button.active{background:linear-gradient(135deg,#ca8a04,#d4af37);color:#0b1220}
+  @media(max-width:768px){#proBottomNav{display:grid}}
+  @media(min-width:769px){body{padding-bottom:48px}}
+  #proInsights{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px}
+  @media(min-width:900px){#proInsights{grid-template-columns:repeat(4,1fr)}}
+  .pro-insight{background:linear-gradient(145deg,rgba(22,31,48,.9),rgba(11,17,30,.96));border:1px solid var(--pro-line);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  .pro-insight .lb{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8}
+  .pro-insight .vl{font-size:21px;font-weight:900;color:#facc15;margin-top:4px}
+  .pro-bar{height:7px;border-radius:99px;background:#1e293b;margin-top:9px;overflow:hidden}
+  .pro-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ca8a04,#facc15);transition:width .6s ease}
+  .pro-insight .sub{font-size:11.5px;color:#94a3b8;margin-top:6px}
+</style>
+
+<style id="pro-light-theme">
+  /* ===== CLEAR LIGHT PROFESSIONAL THEME (default) ===== */
+  body.pro-light{background:linear-gradient(180deg,#eef2f9 0,#f7f9fc 220px,#f7f9fc 100%)!important;color:#0f172a!important}
+  body.pro-light header{background:rgba(255,255,255,.96)!important;border-bottom:2px solid #d4af37!important;box-shadow:0 4px 20px rgba(15,23,42,.08)!important}
+  body.pro-light .gold-glass{background:#ffffff!important;border:1px solid #e2e8f0!important;box-shadow:0 6px 22px rgba(15,23,42,.07)!important;color:#0f172a}
+  body.pro-light main .gold-glass:hover{border-color:#d4af37!important;box-shadow:0 10px 28px rgba(15,23,42,.12)!important}
+  body.pro-light .pro-insight{background:#ffffff!important;border:1px solid #e2e8f0!important;box-shadow:0 6px 22px rgba(15,23,42,.07)!important}
+  body.pro-light .pro-insight .lb{color:#64748b} body.pro-light .pro-insight .sub{color:#64748b}
+  body.pro-light .pro-insight .vl{color:#92600a} body.pro-light .pro-bar{background:#e8edf5}
+  /* text clarity */
+  body.pro-light [class*="text-slate-400"],body.pro-light [class*="text-slate-500"]{color:#52627a!important}
+  body.pro-light [class*="text-slate-300"],body.pro-light [class*="text-slate-200"]{color:#334155!important}
+  body.pro-light .text-white{color:#0f172a!important}
+  body.pro-light [class*="text-gold-300"],body.pro-light [class*="text-gold-400"]{color:#92600a!important}
+  body.pro-light [class*="text-yellow-300"],body.pro-light [class*="text-yellow-400"]{color:#92600a!important}
+  body.pro-light [class*="text-emerald-300"],body.pro-light [class*="text-emerald-400"]{color:#15803d!important}
+  body.pro-light [class*="text-red-300"],body.pro-light [class*="text-red-400"],body.pro-light [class*="text-red-500"]{color:#dc2626!important}
+  body.pro-light [class*="text-amber-300"],body.pro-light [class*="text-amber-400"]{color:#b45309!important}
+  body.pro-light [class*="text-orange-400"]{color:#c2410c!important}
+  body.pro-light [class*="text-rose-400"]{color:#be123c!important}
+  body.pro-light [class*="text-indigo-300"]{color:#4338ca!important}
+  body.pro-light [class*="text-blue-300"],body.pro-light [class*="text-blue-400"]{color:#1d4ed8!important}
+  /* surfaces */
+  body.pro-light [class*="bg-slate-950"],body.pro-light [class*="bg-slate-900"],body.pro-light [class*="bg-dark-900"],body.pro-light [class*="bg-dark-950"]{background:#ffffff!important}
+  body.pro-light [class*="bg-slate-800"]{background:#eef2f7!important}
+  body.pro-light [class*="bg-emerald-950"],body.pro-light [class*="bg-emerald-900"]{background:#dcfce7!important}
+  body.pro-light [class*="bg-red-950"],body.pro-light [class*="bg-red-900"]{background:#fee2e2!important}
+  body.pro-light [class*="bg-amber-950"],body.pro-light [class*="bg-yellow-950"]{background:#fef3c7!important}
+  body.pro-light [class*="bg-indigo-950"],body.pro-light [class*="bg-indigo-900"]{background:#e0e7ff!important}
+  body.pro-light [class*="bg-blue-950"],body.pro-light [class*="bg-blue-900"]{background:#dbeafe!important}
+  body.pro-light [class*="bg-rose-950"]{background:#ffe4e6!important}
+  body.pro-light [class*="border-slate-800"],body.pro-light [class*="border-slate-700"]{border-color:#dbe3ee!important}
+  body.pro-light [class*="divide-slate"]>*+*{border-color:#e8edf5!important}
+  /* inputs */
+  body.pro-light input,body.pro-light select,body.pro-light textarea{background:#ffffff!important;color:#0f172a!important;border:1.5px solid #cbd5e1!important}
+  body.pro-light input::placeholder{color:#94a3b8!important}
+  body.pro-light input:focus,body.pro-light select:focus,body.pro-light textarea:focus{border-color:#d4af37!important;box-shadow:0 0 0 3px rgba(212,175,55,.25)}
+  /* table: clear rows */
+  body.pro-light table thead th{background:#0f2040!important;color:#facc15!important;font-size:12.5px;letter-spacing:.04em;padding-top:14px;padding-bottom:14px}
+  body.pro-light table tbody tr{background:#ffffff;border-bottom:1px solid #edf1f7}
+  body.pro-light table tbody tr:nth-child(even){background:#f8fafc}
+  body.pro-light table tbody tr:hover{background:#fff8e1!important}
+  body.pro-light table td{padding-top:13px;padding-bottom:13px;font-size:13.5px;color:#1e293b}
+  /* bottom nav light */
+  body.pro-light #proBottomNav{background:rgba(255,255,255,.97)!important;border-color:#e2e8f0!important;box-shadow:0 14px 36px rgba(15,23,42,.18)}
+  body.pro-light #proBottomNav button{color:#64748b}
+  body.pro-light #proBottomNav button.active{background:linear-gradient(135deg,#ca8a04,#d4af37);color:#0b1220}
+  /* modals stay readable */
+  body.pro-light [class*="bg-black"]{background:rgba(15,23,42,.55)!important}
+  #proThemeBtn{padding:8px 13px;border-radius:10px;font-weight:800;font-size:12.5px;border:1.5px solid #d4af37;background:transparent;color:#92600a;cursor:pointer}
+  body:not(.pro-light) #proThemeBtn{color:#facc15}
+</style>
+<script>
+  (function(){
+    var saved='light';
+    try{ saved=localStorage.getItem('sfbd_theme')||'light'; }catch(e){}
+    if(saved==='light') document.documentElement.classList.add('pro-light-pending');
+    document.addEventListener('DOMContentLoaded',function(){
+      if(saved==='light') document.body.classList.add('pro-light');
+      var btn=document.createElement('button');
+      btn.id='proThemeBtn'; btn.type='button';
+      btn.textContent=document.body.classList.contains('pro-light')?'Dark':'Light';
+      btn.title='Change theme';
+      btn.onclick=function(){
+        var light=document.body.classList.toggle('pro-light');
+        btn.textContent=light?'Dark':'Light';
+        try{localStorage.setItem('sfbd_theme',light?'light':'dark');}catch(e){}
+      };
+      var addBtn=[].slice.call(document.querySelectorAll('header button')).filter(function(b){return /add staff/i.test(b.textContent);})[0];
+      if(addBtn&&addBtn.parentNode) addBtn.parentNode.insertBefore(btn,addBtn);
+    });
+  })();
+</script>
+
+<style id="pro-contrast-fix">
+  /* ===== HIGH CONTRAST TEXT FIX (light theme) ===== */
+  body.pro-light #headerCompanyName{background:none!important;-webkit-background-clip:initial!important;background-clip:initial!important;-webkit-text-fill-color:#0f2040!important;color:#0f2040!important;font-size:19px!important;letter-spacing:.03em}
+  body.pro-light [class*="text-slate-100"]{color:#0f172a!important}
+  body.pro-light [class*="text-slate-600"]{color:#64748b!important}
+  body.pro-light [class*="text-slate-400"],body.pro-light [class*="text-slate-500"]{color:#3f4f68!important;font-weight:600}
+  body.pro-light [class*="text-slate-300"],body.pro-light [class*="text-slate-200"]{color:#1e293b!important}
+  /* dashboard labels + numbers */
+  body.pro-light main .gold-glass [class*="uppercase"]{color:#475569!important;font-weight:800!important}
+  body.pro-light #stat-total,body.pro-light .pro-insight .vl{color:#0f2040!important}
+  body.pro-light .pro-insight .lb{color:#475569!important}
+  body.pro-light .pro-insight .sub{color:#52627a!important;font-weight:600}
+  /* tabs + filters */
+  body.pro-light [id^="tab-btn-"]:not([class*="from-gold"]){color:#1e293b!important;font-weight:800!important}
+  body.pro-light button{font-weight:700}
+  /* table body: dark, clear */
+  body.pro-light table td,body.pro-light table td div,body.pro-light table td span,body.pro-light table td a{color:#1e293b!important}
+  body.pro-light table td:nth-child(2) div:first-child,body.pro-light table td:nth-child(2) div:first-child span{color:#0f172a!important;font-size:14.5px!important;font-weight:800!important}
+  body.pro-light table td:nth-child(3){color:#1d4ed8!important;font-weight:800!important;font-size:14px!important}
+  body.pro-light table td:nth-child(7) a{color:#15803d!important;font-weight:800!important}
+  body.pro-light table td [class*="bg-emerald"]{color:#14532d!important;font-weight:800!important}
+  body.pro-light table td [class*="bg-red"],body.pro-light table td [class*="bg-rose"]{color:#991b1b!important;font-weight:800!important}
+  body.pro-light table td [class*="bg-amber"],body.pro-light table td [class*="bg-yellow"]{color:#92400e!important;font-weight:800!important}
+  body.pro-light table td button{font-weight:800!important}
+  body.pro-light input,body.pro-light select{color:#0f172a!important;font-weight:600}
+  body.pro-light label{color:#334155!important;font-weight:700}
+  body.pro-light h2,body.pro-light h3,body.pro-light h4{color:#0f2040!important}
+  body.pro-light [class*="text-transparent"]{-webkit-text-fill-color:#0f2040!important;color:#0f2040!important;background:none!important}
+</style>
+
+<style id="pro-close-fix">
+  button[onclick^="closeModal"]{width:38px;height:38px;min-height:38px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:#fee2e2!important;color:#b91c1c!important;border:1.5px solid #fca5a5!important;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(185,28,28,.18)}
+  button[onclick^="closeModal"]:hover{background:#fecaca!important}
+  .pro-cancel-btn{width:100%;padding:11px;border-radius:10px;background:#f1f5f9;color:#334155;border:1.5px solid #cbd5e1;font-weight:800;font-size:13.5px;cursor:pointer}
+  .pro-cancel-btn:hover{background:#e2e8f0}
+  body:not(.pro-light) .pro-cancel-btn{background:#1e293b;color:#e2e8f0;border-color:#475569}
+</style>
+<script>
+  // close any modal by tapping outside it or pressing Escape
+  document.addEventListener('click',function(e){
+    if(e.target && e.target.id && /Modal$/.test(e.target.id) && typeof closeModal==='function') closeModal(e.target.id);
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape' && typeof closeModal==='function'){
+      document.querySelectorAll('[id$="Modal"]:not(.hidden)').forEach(function(m){closeModal(m.id);});
+    }
+  });
+</script>
+
+<style id="pro-inline-edit">
+  .pro-inline-date,.pro-inline-note{width:150px;padding:7px 9px;border-radius:9px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:13px;font-weight:700;cursor:pointer}
+  .pro-inline-note{width:170px;cursor:text;font-weight:600}
+  .pro-inline-date:hover,.pro-inline-note:hover{border-color:#d4af37;background:#fffbeb}
+  .pro-inline-date:focus,.pro-inline-note:focus{border-color:#d4af37;background:#ffffff;box-shadow:0 0 0 3px rgba(212,175,55,.3);outline:none}
+  body:not(.pro-light) .pro-inline-date,body:not(.pro-light) .pro-inline-note{background:#0f172a;color:#e2e8f0;border-color:#475569;color-scheme:dark}
+</style>
+<script>
+  function proInlineSave(qid, field, value, el){
+    try{
+      var emp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===String(qid);});
+      if(!emp) return;
+      var val=String(value||'').trim();
+      if(String(emp[field]||'')===val) return;
+      emp[field]=val;
+      if(el){ el.style.borderColor='#22c55e'; }
+      if(typeof postToSheet==='function') postToSheet('addOrUpdate',{employee:emp});
+      if(typeof showToast==='function') showToast(field==='note'?'Note saved':'Coming Date saved','✅');
+    }catch(err){ alert('Save failed. Please try again.'); }
+  }
+</script>
+
+<style id="pro-copy-dob-style">
+  .pro-copy-dob-btn{flex:0 0 auto;padding:8px 14px;border-radius:10px;background:linear-gradient(135deg,#ca8a04,#d4af37);color:#0b1220;border:0;font-weight:900;font-size:12.5px;cursor:pointer;box-shadow:0 4px 12px rgba(202,138,4,.3)}
+  .pro-copy-dob-btn:active{transform:scale(.96)}
+</style>
+<script>
+  function proFormatDobYYYYMMDD(raw){
+    var v=String(raw||'').trim(); if(!v) return '';
+    var parts=v.split(/[^0-9]+/).filter(Boolean);
+    if(parts.length!==3) return '';
+    var y,m,d;
+    if(parts[0].length===4){ y=parts[0]; m=parts[1]; d=parts[2]; }
+    else if(parts[2].length===4){ d=parts[0]; m=parts[1]; y=parts[2]; }
+    else return '';
+    m=String(parseInt(m,10)).padStart(2,'0'); d=String(parseInt(d,10)).padStart(2,'0');
+    if(parseInt(m,10)<1||parseInt(m,10)>12||parseInt(d,10)<1||parseInt(d,10)>31) return '';
+    return y+'/'+m+'/'+d;
+  }
+  async function proCopyDob(inputId,btn){
+    var el=document.getElementById(inputId);
+    var out=proFormatDobYYYYMMDD(el?el.value:'');
+    if(!out){ alert('Date of Birth nai. Age DOB select koro.'); return; }
+    try{ await navigator.clipboard.writeText(out); }
+    catch(e){
+      var ta=document.createElement('textarea'); ta.value=out; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    if(btn){ var old=btn.textContent; btn.textContent='Copied ✓'; setTimeout(function(){btn.textContent=old;},1600); }
+    if(typeof showToast==='function') showToast('DOB copied: '+out,'✅');
+  }
+</script>
+
+<script id="pro-phone-format">
+  function proSplitPhones(raw){
+    var out=[];
+    var cleaned=String(raw||'').replace(/\+?974[\s-]?(\d{4})[\s-]?(\d{4})/g,'$1$2').replace(/(\d{4})[\s-](\d{4})/g,'$1$2');
+    cleaned.split(/[^0-9+]+/).forEach(function(tok){
+      var d=tok.replace(/\D/g,''); if(!d) return;
+      if(d.length===11 && d.indexOf('974')===0) d=d.slice(3);
+      if(d.length>8 && d.length%8===0){ for(var i=0;i<d.length;i+=8) out.push(d.slice(i,i+8)); }
+      else out.push(d);
+    });
+    return out.filter(function(v,i,a){return a.indexOf(v)===i;});
+  }
+  function proFormatPhones(raw){ return proSplitPhones(raw).join('\n'); }
+  function proNormalizePhones(raw){ return proSplitPhones(raw).join(', '); }
+</script>
+
+<script id="pro-moi-check">
+  var PRO_MOI_URL='https://portal.moi.gov.qa/wps/portal/MOIInternet/services/inquiries/others/officialdocuments/!ut/p/z0/04_Sj9CPykssy0xPLMnMz0vMAfIjo8zi_SwNHA0t_Q28DSx9nYFMv9DgEAsTQwMzc_3g1Lz40GD9gmxHRQDMVULj/';
+  async function proMoiCheck(){
+    var qidEl=document.getElementById('m-qid');
+    var qid=qidEl?String(qidEl.textContent||'').replace(/\D/g,''):'';
+    var dobEl=document.getElementById('m-input-dob');
+    var dob=(typeof proFormatDobYYYYMMDD==='function')?proFormatDobYYYYMMDD(dobEl?dobEl.value:''):'';
+    if(!qid){ alert('QID number nai.'); return; }
+    if(!dob){ alert('Ei staff-er DOB save kora nai. Age DOB bosiye Save koro, tarpor MOI check koro.'); return; }
+    try{ await navigator.clipboard.writeText(qid); }catch(e){}
+    if(typeof showToast==='function') showToast('QID copied: '+qid+' — MOI-te paste koro','✅');
+    window.open(PRO_MOI_URL+'#sfbd_qid='+encodeURIComponent(qid)+'&sfbd_dob='+encodeURIComponent(dob),'_blank','noopener');
+  }
+</script>
 </head>
 <body class="min-h-screen pb-12 selection:bg-gold-500 selection:text-dark-950">
 
@@ -112,9 +358,6 @@
             <div class="flex items-center gap-2 flex-wrap text-xs mt-0.5">
               <span id="syncStatus" class="inline-flex items-center gap-1.5 text-[10px] px-2 py-0.5 rounded-full bg-emerald-950/90 text-emerald-400 border border-emerald-700/50 font-medium">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Instant Ready
-              </span>
-              <span id="waStatusBadge" class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-slate-900 text-slate-400 border border-slate-700" title="Green API WhatsApp Integration Status">
-                <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> WA Checking...
               </span>
             </div>
           </div>
@@ -188,6 +431,14 @@
       </div>
     </div>
 
+
+    <!-- PRO INSIGHTS -->
+    <section id="proInsights" aria-label="Business insights">
+      <div class="pro-insight"><div class="lb">Collection Rate</div><div class="vl" id="proCollectRate">—</div><div class="pro-bar"><i id="proCollectBar" style="width:0%"></i></div><div class="sub">Collected vs total agreed</div></div>
+      <div class="pro-insight"><div class="lb">QID Expiry Risk</div><div class="vl" id="proRiskRate">—</div><div class="pro-bar"><i id="proRiskBar" style="width:0%"></i></div><div class="sub">Expired + expiring in 30 days</div></div>
+      <div class="pro-insight"><div class="lb">Due per Staff</div><div class="vl" id="proDuePer">—</div><div class="sub">Average outstanding balance</div></div>
+      <div class="pro-insight"><div class="lb">Companies</div><div class="vl" id="proCompanies">—</div><div class="sub">Active companies in system</div></div>
+    </section>
     <!-- TABS AND SEARCH -->
     <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 mb-5">
       <div class="flex items-center gap-1.5 p-1 bg-dark-900 rounded-xl border border-slate-800 overflow-x-auto">
@@ -567,6 +818,11 @@
             <span id="m-status-badge"></span>
           </div>
           <p class="text-xs text-slate-400 mt-1">QID: <span id="m-qid" class="mono font-bold text-gold-400">---</span> • <span id="m-company">---</span></p>
+          <div class="flex flex-wrap gap-2 mt-3">
+            <button type="button" onclick="proMoiCheck()" class="px-4 py-2.5 rounded-xl font-black text-[13px] text-white shadow" style="background:linear-gradient(135deg,#7a1f3d,#a4133c)">MOI Check — QID Copy + Site Open</button>
+            <button type="button" onclick="proCopyDob('m-input-dob',this)" class="px-4 py-2.5 rounded-xl font-black text-[13px] shadow" style="background:linear-gradient(135deg,#ca8a04,#d4af37);color:#0b1220">Copy DOB (YYYY/MM/DD)</button>
+          </div>
+          <p class="text-[11.5px] mt-1.5" style="color:#64748b;font-weight:600">1) MOI button chaple QID copy hoye site khulbe, QID box-e paste koro &nbsp; 2) Fire eshe Copy DOB chaple DOB copy hobe, MOI-te paste koro &nbsp; 3) Captcha code nije likhe Search</p>
         </div>
         <button onclick="closeModal('employeeModal')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm transition">✕</button>
       </div>
@@ -592,8 +848,8 @@
             <div><label class="text-slate-400 block mb-1">Nationality</label><input type="text" id="m-input-nation" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="text-slate-400 block mb-1">DOB</label><input type="date" id="m-input-dob" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
-            <div><label class="text-slate-400 block mb-1">Phone (Multiple allowed)</label><input type="text" id="m-input-phone" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
+            <div><label class="text-slate-400 block mb-1">DOB</label><div class="flex gap-2"><input type="date" id="m-input-dob" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded p-2 text-white"><button type="button" class="pro-copy-dob-btn" onclick="proCopyDob('m-input-dob',this)" title="Copy DOB as YYYY/MM/DD">Copy</button></div></div>
+            <div><label class="text-slate-400 block mb-1">Phone (ek line-e ekta number)</label><textarea id="m-input-phone" rows="2" placeholder="70760854&#10;70571684" onblur="this.value=proFormatPhones(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mono" style="line-height:1.7"></textarea></div>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="text-slate-400 block mb-1">RP Issue Date</label><input type="date" id="m-input-issue" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
@@ -704,8 +960,8 @@
           <div><label class="text-slate-400 block mb-1">Nationality</label><input type="text" id="add-nation" placeholder="e.g. Nepali, Indian" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <div><label class="text-slate-400 block mb-1">DOB</label><input type="date" id="add-dob" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
-          <div><label class="text-slate-400 block mb-1">Phone (Multiple allowed)</label><input type="text" id="add-phone" placeholder="Phone" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
+          <div><label class="text-slate-400 block mb-1">DOB</label><div class="flex gap-2"><input type="date" id="add-dob" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded p-2 text-white"><button type="button" class="pro-copy-dob-btn" onclick="proCopyDob('add-dob',this)" title="Copy DOB as YYYY/MM/DD">Copy</button></div></div>
+          <div><label class="text-slate-400 block mb-1">Phone (ek line-e ekta number)</label><textarea id="add-phone" rows="2" placeholder="70760854&#10;70571684" onblur="this.value=proFormatPhones(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white mono" style="line-height:1.7"></textarea></div>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div><label class="text-slate-400 block mb-1">RP Issue Date</label><input type="date" id="add-issue" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-white"></div>
@@ -746,6 +1002,7 @@
         </div>
 
         <button type="submit" id="add-submit-btn" class="w-full py-2.5 bg-gradient-to-r from-gold-600 to-gold-500 text-dark-950 font-bold rounded shadow">Create Record in Database</button>
+        <button type="button" class="pro-cancel-btn" onclick="closeModal('addEmployeeModal')">Cancel / Close</button>
       </form>
     </div>
   </div>
@@ -822,8 +1079,6 @@
   const LICENSE_API_URL = "https://script.google.com/macros/s/AKfycbzq2Y3UI-I5ydX6vJgvYUph3hHqzVGK8sXDaooTtwzStqDJ5S6LlHBtatjLIQFJwBTkJQ/exec";
   const MANAGER_PASSWORD = "SFBD";
 
-  let GREEN_ID_INSTANCE = localStorage.getItem('ga_green_id') || "";
-  let GREEN_API_TOKEN = localStorage.getItem('ga_green_token') || "";
   let API_URL = localStorage.getItem('ga_script_url') || ""; 
 
   let employees = JSON.parse(localStorage.getItem('sfbd_cache_employees') || '[]');
@@ -1801,92 +2056,13 @@ Each object must follow this exact schema:
     showToast(`Synced ${toUpdate.length} employee records!`, "✅");
   }
 
-  function updateWhatsAppStatusUI(status) {
-    const badge = document.getElementById('waStatusBadge');
-    if (!badge) return;
-    const idVal = String(GREEN_ID_INSTANCE || "").trim();
-    const tokenVal = String(GREEN_API_TOKEN || "").trim();
+  function proNoop1() {} /* messaging disabled */
 
-    if (!idVal || !tokenVal || idVal === "undefined" || tokenVal === "undefined" || idVal === "null" || tokenVal === "null") {
-      badge.className = "inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-slate-900 text-slate-400 border border-slate-700";
-      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> ⚪ WA Disabled`;
-      return;
-    }
+  async function proNoop2() {} /* messaging disabled */
 
-    if (status === 'AUTHORIZED' || status === 'ACTIVE') {
-      badge.className = "inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-700/50 font-bold";
-      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 🟢 WA Active`;
-    } else {
-      badge.className = "inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-red-950 text-red-300 border border-red-700/50 font-bold";
-      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> 🔴 WA ${status}`;
-    }
-  }
+  function proNoop3() {} /* messaging disabled */
 
-  async function checkGreenApiHealth() {
-    const idVal = String(GREEN_ID_INSTANCE || "").trim();
-    const tokenVal = String(GREEN_API_TOKEN || "").trim();
-    if (!idVal || !tokenVal || idVal === "undefined" || tokenVal === "undefined" || idVal === "null" || tokenVal === "null") {
-      updateWhatsAppStatusUI('DISABLED');
-      return false;
-    }
-    try {
-      const res = await fetch(`https://7107.api.greenapi.com/waInstance${idVal}/getStateInstance/${tokenVal}`);
-      if (res.ok) {
-        const data = await res.json();
-        const state = data.stateInstance ? String(data.stateInstance).toUpperCase() : "UNKNOWN";
-        if (state === 'AUTHORIZED' || state === 'ACTIVE' || state === 'ONLINE') {
-          updateWhatsAppStatusUI('AUTHORIZED');
-          return true;
-        }
-        updateWhatsAppStatusUI(state);
-      }
-    } catch (e) { updateWhatsAppStatusUI('OFFLINE'); }
-    return false;
-  }
-
-  function sendGreenApiWhatsApp(phone, message) {
-    const idVal = String(GREEN_ID_INSTANCE || "").trim();
-    const tokenVal = String(GREEN_API_TOKEN || "").trim();
-    if (!phone || !idVal || !tokenVal || idVal === "undefined" || tokenVal === "undefined" || idVal === "null" || tokenVal === "null") return;
-
-    let cleanPhone = String(phone).split(/[\s,]+/)[0].replace(/\D/g, '');
-    if (!cleanPhone) return;
-    cleanPhone = cleanPhone.length >= 8 ? "974" + cleanPhone.slice(-8) : "974" + cleanPhone;
-
-    fetch(`https://7107.api.greenapi.com/waInstance${idVal}/sendMessage/${tokenVal}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ chatId: cleanPhone + "@c.us", message: message })
-    }).catch(() => {});
-  }
-
-  function sendQuickWhatsAppReminder(qid, e) {
-    if (e) e.stopPropagation();
-    const emp = employees.find(x => String(x.qid) === String(qid));
-    if (!emp) return;
-    if (!emp.phone) return alert("No phone number saved for this employee!");
-
-    const days = getDaysRemaining(emp.rpExDate);
-    let statusLine = emp.rpExDate ? `Your QID (${emp.qid}) expiry date is *${emp.rpExDate}*.` : `Regarding your QID (${emp.qid}) status.`;
-    if (days < 0) statusLine = `⚠️ Your QID (${emp.qid}) expired on *${emp.rpExDate}* (${Math.abs(days)} days ago).`;
-    
-    let dueLine = (emp.due && emp.due > 0) ? `\n💰 Pending Balance Due: *${emp.due} QAR*` : '';
-    const msg = `Hello *${emp.name}*,\n\n${statusLine}${dueLine}\n\nPlease contact the office for updates.\n\n_Regards,\nSFBD Management_`;
-
-    const idVal = String(GREEN_ID_INSTANCE || "").trim();
-    const tokenVal = String(GREEN_API_TOKEN || "").trim();
-
-    if (idVal && tokenVal && idVal !== "undefined" && idVal !== "null") {
-      if (confirm(`Send instant WhatsApp reminder to ${emp.name} (${emp.phone})?`)) {
-        sendGreenApiWhatsApp(emp.phone, msg);
-        showToast(`WhatsApp sent to ${emp.name}`, "💬");
-      }
-    } else {
-      let cleanPhone = String(emp.phone).split(/[\s,]+/)[0].replace(/\D/g, '');
-      cleanPhone = cleanPhone.length >= 8 ? "974" + cleanPhone.slice(-8) : "974" + cleanPhone;
-      window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
-    }
-  }
+  function proNoop4() {} /* messaging disabled */
 
   function openPaymentReceipt(qid, amount, note, dateStr, e) {
     if (e) e.stopPropagation();
@@ -2067,7 +2243,7 @@ Each object must follow this exact schema:
     updateManagerUIState();
     renderApp();
 
-    checkGreenApiHealth();
+    proNoop2();
     silentBackgroundSync(false);
     verifyLicenseInBackground(savedKey);
 
@@ -2085,11 +2261,7 @@ Each object must follow this exact schema:
           API_URL = data.scriptUrl;
           localStorage.setItem('ga_script_url', API_URL);
         }
-        GREEN_ID_INSTANCE = data.idInstance ? String(data.idInstance).trim() : "";
-        GREEN_API_TOKEN = data.apiTokenInstance ? String(data.apiTokenInstance).trim() : "";
-        localStorage.setItem('ga_green_id', GREEN_ID_INSTANCE);
-        localStorage.setItem('ga_green_token', GREEN_API_TOKEN);
-        checkGreenApiHealth();
+        proNoop2();
 
         const liveExp = data.expiryDate || data.expiry || data.expireDate || data.Expiry_Date || data.validUntil;
         if (liveExp) {
@@ -2117,11 +2289,7 @@ Each object must follow this exact schema:
         localStorage.setItem('ga_active_license', key);
         localStorage.setItem('ga_script_url', data.scriptUrl);
         localStorage.setItem('ga_company_name', data.company || "SFBD MANAGEMENT SYSTEM");
-        GREEN_ID_INSTANCE = data.idInstance ? String(data.idInstance).trim() : "";
-        GREEN_API_TOKEN = data.apiTokenInstance ? String(data.apiTokenInstance).trim() : "";
-        localStorage.setItem('ga_green_id', GREEN_ID_INSTANCE);
-        localStorage.setItem('ga_green_token', GREEN_API_TOKEN);
-        checkGreenApiHealth();
+        proNoop2();
 
         const expDate = data.expiryDate || data.expiry || data.expireDate || data.Expiry_Date || data.validUntil || null;
         if (expDate) {
@@ -2376,26 +2544,7 @@ Each object must follow this exact schema:
     return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-950/90 text-emerald-400 border border-emerald-700/50">🟢 VALID (${days}d)</span>`;
   }
 
-  function checkAutomaticNotifications() {
-    const todayStr = new Date().toISOString().split('T')[0];
-    employees.forEach(e => {
-      if (e.commingDate === todayStr && e.phone) {
-        const reminderKey = `sent_coming_${e.qid}_${todayStr}`;
-        if (!localStorage.getItem(reminderKey)) {
-          sendGreenApiWhatsApp(e.phone, `🔔 *Appointment Reminder*\nHello *${e.name}* (QID: *${e.qid}*), today is your scheduled coming date.\n_SFBD Management_`);
-          localStorage.setItem(reminderKey, 'true');
-        }
-      }
-      const days = getDaysRemaining(e.rpExDate);
-      if (days < 0 && e.phone) {
-        const expiredKey = `sent_expired_${e.qid}_${e.rpExDate}`;
-        if (!localStorage.getItem(expiredKey)) {
-          sendGreenApiWhatsApp(e.phone, `⚠️ *QID Expiry Notice*\nHello *${e.name}* (QID: *${e.qid}*), your QID expired on *${e.rpExDate}* (${Math.abs(days)} days ago). Please contact the office.\n_SFBD Management_`);
-          localStorage.setItem(expiredKey, 'true');
-        }
-      }
-    });
-  }
+  function checkAutomaticNotifications() {} /* auto-reminders disabled */
 
   function setViewMode(mode) {
     viewMode = mode;
@@ -2531,23 +2680,14 @@ Each object must follow this exact schema:
           </td>
           <td class="py-3 px-3 mono text-xs font-bold text-gold-400 whitespace-nowrap">${e.qid}</td>
           <td class="py-3 px-3 text-xs text-slate-300 max-w-[140px] truncate" title="${e.company || '-'}">${e.company || '-'}</td>
-          <td class="py-3 px-3 whitespace-nowrap">
-            ${e.commingDate 
-              ? `<span class="mono text-xs font-bold text-blue-400 bg-blue-950/60 px-2 py-0.5 rounded border border-blue-700/40">📅 ${e.commingDate}</span>` 
-              : `<span class="text-slate-600 text-xs">—</span>`}
+          <td class="py-3 px-3 whitespace-nowrap" onclick="event.stopPropagation()" title="Click to edit Coming Date">
+            <input type="date" class="pro-inline-date" value="${e.commingDate || ''}" onchange="proInlineSave('${e.qid}','commingDate',this.value,this)">
           </td>
-          <td class="py-3 px-3 text-xs text-slate-200 max-w-[200px]">
-            ${e.note 
-              ? `<div class="line-clamp-2 text-[11px] text-slate-200 bg-slate-900/70 px-2 py-1 rounded border border-slate-800" title="${e.note.replace(/"/g, '&quot;')}">${e.note}</div>` 
-              : `<span class="text-slate-600 text-xs">—</span>`}
+          <td class="py-3 px-3 text-xs text-slate-200 max-w-[200px]" onclick="event.stopPropagation()" title="Click to edit Note">
+            <input type="text" class="pro-inline-note" placeholder="Add note..." value="${(e.note || '').replace(/"/g, '&quot;')}" onchange="proInlineSave('${e.qid}','note',this.value,this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">
           </td>
           <td class="py-3 px-3 whitespace-nowrap" onclick="event.stopPropagation()">
-            ${firstPhone ? `
-              <div class="flex items-center gap-1.5">
-                <a href="tel:${firstPhone}" class="mono text-xs text-slate-200 hover:text-emerald-400 font-semibold">${firstPhone}</a>
-                <button onclick="sendQuickWhatsAppReminder('${e.qid}', event)" class="p-1 rounded bg-emerald-950/90 hover:bg-emerald-800 text-emerald-400 border border-emerald-700/50 text-[10px]" title="Send WhatsApp Reminder">💬</button>
-              </div>
-            ` : `<span class="text-slate-600 text-xs">—</span>`}
+            ${e.phone ? `<div class="flex flex-col gap-0.5">${proSplitPhones(e.phone).map(function(ph){return '<a href="tel:'+ph+'" class="mono text-xs font-bold" style="color:#15803d">'+ph+'</a>';}).join('')}</div>` : `<span class="text-slate-600 text-xs">—</span>`}
           </td>
           <td class="py-3 px-3 whitespace-nowrap">
             <div class="mono text-xs font-bold ${days < 0 ? 'text-red-300' : 'text-slate-200'}">${e.rpExDate || 'Not set'}</div>
@@ -2580,7 +2720,7 @@ Each object must follow this exact schema:
                 <th class="py-3 px-3">Company</th>
                 <th class="py-3 px-3">Coming Date</th>
                 <th class="py-3 px-3">Note</th>
-                <th class="py-3 px-3">Contact & WA</th>
+                <th class="py-3 px-3">Contact</th>
                 <th class="py-3 px-3">RP Expire</th>
                 <th class="py-3 px-3">QID Status</th>
                 <th class="py-3 px-3 text-right">Balance Due</th>
@@ -2609,7 +2749,6 @@ Each object must follow this exact schema:
         <div class="flex items-center justify-between gap-2 bg-slate-950/80 px-2 py-1 rounded border border-slate-800">
           <span class="mono text-slate-200 font-bold">${num}</span>
           <div class="flex items-center gap-1">
-            <button onclick="sendQuickWhatsAppReminder('${e.qid}', event)" class="px-2 py-0.5 rounded bg-emerald-950 hover:bg-emerald-800 text-emerald-400 border border-emerald-700/50 font-bold text-[11px]" title="WhatsApp">💬</button>
             <a href="tel:${num}" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shadow">📞 Call</a>
           </div>
         </div>
@@ -3038,7 +3177,7 @@ Each object must follow this exact schema:
       document.getElementById('m-input-gender').value = emp.gender || 'Male';
       document.getElementById('m-input-nation').value = emp.nationality || '';
       document.getElementById('m-input-dob').value = normalizeDateToISO(emp.dob || '');
-      document.getElementById('m-input-phone').value = emp.phone || '';
+      document.getElementById('m-input-phone').value = proFormatPhones(emp.phone || '');
       document.getElementById('m-input-issue').value = normalizeDateToISO(emp.rpIssueDate || '');
       document.getElementById('m-input-expire').value = normalizeDateToISO(emp.rpExDate || '');
       document.getElementById('m-input-coming').value = normalizeDateToISO(emp.commingDate || '');
@@ -3126,7 +3265,7 @@ Each object must follow this exact schema:
     emp.gender = document.getElementById('m-input-gender').value;
     emp.nationality = document.getElementById('m-input-nation').value.trim();
     emp.dob = document.getElementById('m-input-dob').value;
-    emp.phone = document.getElementById('m-input-phone').value.trim();
+    emp.phone = proNormalizePhones(document.getElementById('m-input-phone').value);
     emp.rpIssueDate = document.getElementById('m-input-issue').value;
     emp.rpExDate = document.getElementById('m-input-expire').value;
     const oldComing = emp.commingDate;
@@ -3163,7 +3302,6 @@ Each object must follow this exact schema:
     }
 
     if (emp.commingDate && emp.commingDate !== oldComing && emp.phone) {
-      sendGreenApiWhatsApp(emp.phone, `📅 *Appointment Notice*\nHello *${emp.name}* (QID: *${emp.qid}*), your coming date is scheduled for *${emp.commingDate}*.\n_SFBD Management_`);
     }
 
     await postToSheet('addOrUpdate', { employee: emp, files: filesPayload });
@@ -3189,7 +3327,6 @@ Each object must follow this exact schema:
       emp.inRenewalReview = true;
       emp.renewalRequestedDate = customFormattedNow;
 
-      if (emp.phone) sendGreenApiWhatsApp(emp.phone, `🔒 *QID Renewal Review*\nHello *${emp.name}* (QID: *${emp.qid}*), your record has been submitted for QID renewal review.`);
       postToSheet('addOrUpdate', { employee: emp });
       showToast("Flagged for Renewal", "🔒");
       openEmployeeModal(emp.qid, true);
@@ -3224,7 +3361,6 @@ Each object must follow this exact schema:
       const renewRecord = { qid: emp.qid, name: emp.name, company: emp.company, rpExDate: emp.rpExDate, pay: emp.pay, due: emp.due, doneDate: customFormattedNow };
       completedRenewals.unshift(renewRecord);
 
-      if (emp.phone) sendGreenApiWhatsApp(emp.phone, `✅ *RP Renewed*\nHello *${emp.name}* (QID: *${emp.qid}*), your RP has been extended for 1 year. New Expiry: *${emp.rpExDate}*.`);
       postToSheet('addRenewHistory', { ...renewRecord, employee: emp });
       showToast(`Approved! New Expiry: ${emp.rpExDate}`, "✅");
     } else alert("Wrong Password!");
@@ -3261,7 +3397,6 @@ Each object must follow this exact schema:
 
     if (emp.phone) {
       const smsText = `🧾 *Payment Receipt*\n\nHello *${emp.name}* (QID: *${emp.qid}*),\n💵 *Paid:* +${amt} QAR\n📝 *Note:* ${note}\n🔴 *Remaining Due:* ${emp.due} QAR\n📅 *Date:* ${customFormattedNow}\n\nThank you!\n_SFBD Management_`;
-      sendGreenApiWhatsApp(emp.phone, smsText);
     }
 
     openEmployeeModal(emp.qid, true);
@@ -3315,7 +3450,7 @@ Each object must follow this exact schema:
       gender: document.getElementById('add-gender').value,
       nationality: document.getElementById('add-nation').value.trim(),
       dob: document.getElementById('add-dob').value,
-      phone: document.getElementById('add-phone').value.trim(),
+      phone: proNormalizePhones(document.getElementById('add-phone').value),
       rpIssueDate: document.getElementById('add-issue').value,
       rpExDate: document.getElementById('add-expire').value,
       commingDate: document.getElementById('add-coming').value,
@@ -3373,5 +3508,48 @@ Each object must follow this exact schema:
     if (id === 'employeeModal') activeEmployeeQid = null;
   }
 </script>
+
+  <nav id="proBottomNav" aria-label="Main menu">
+    <button data-tab="directory" class="active" onclick="proGoTab('directory',this)"><span class="ic">▦</span>Staff</button>
+    <button data-tab="coming" onclick="proGoTab('coming',this)"><span class="ic">◷</span>Coming</button>
+    <button data-tab="company" onclick="proGoTab('company',this)"><span class="ic">▤</span>Company</button>
+    <button data-tab="due" onclick="proGoTab('due',this)"><span class="ic">◈</span>Due</button>
+    <button data-tab="payhistory" onclick="proGoTab('payhistory',this)"><span class="ic">≡</span>Payment</button>
+  </nav>
+  <script>
+    function proGoTab(tab,btn){
+      document.querySelectorAll('#proBottomNav button').forEach(b=>b.classList.toggle('active',b===btn));
+      if(typeof switchMainTab==='function') switchMainTab(tab);
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+    function proNum(id){var el=document.getElementById(id);if(!el)return 0;return parseFloat(String(el.textContent).replace(/[^0-9.]/g,''))||0;}
+    function proInsights(){
+      try{
+        var total=proNum('stat-total'),expired=proNum('stat-expired'),soon=proNum('stat-critical30');
+        var paid=proNum('stat-paid'),due=proNum('stat-due');
+        var rate=(paid+due)>0?Math.round(paid/(paid+due)*100):0;
+        var risk=total>0?Math.round((expired+soon)/total*100):0;
+        var set=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v;};
+        set('proCollectRate',(paid+due)>0?rate+'%':'—');
+        set('proRiskRate',total>0?risk+'%':'—');
+        set('proDuePer',total>0?Math.round(due/total).toLocaleString()+' QAR':'—');
+        var comps={}; (typeof employees!=='undefined'?employees:[]).forEach(function(e){if(e&&e.company)comps[String(e.company).trim().toLowerCase()]=1;});
+        set('proCompanies',Object.keys(comps).length||'—');
+        var b1=document.getElementById('proCollectBar'); if(b1)b1.style.width=rate+'%';
+        var b2=document.getElementById('proRiskBar'); if(b2)b2.style.width=Math.min(risk,100)+'%';
+      }catch(e){}
+    }
+    // professional polish: strip emojis from visible buttons, label icon-only logout
+    document.addEventListener('DOMContentLoaded',function(){
+      document.querySelectorAll('button').forEach(function(b){
+        if(b.closest('#proBottomNav'))return;
+        b.childNodes.forEach(function(n){
+          if(n.nodeType===3) n.textContent=n.textContent.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,'').replace(/\s{2,}/g,' ');
+        });
+        if(!b.textContent.trim() && /logout/i.test(b.title||'')) b.textContent='Logout';
+      });
+      proInsights(); setInterval(proInsights,4000);
+    });
+  </script>
 </body>
 </html>

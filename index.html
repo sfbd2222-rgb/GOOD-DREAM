@@ -476,6 +476,7 @@
     if(!emp){ proScanShow('QID '+m[0]+' system-e nai. Age Add Staff diye jog koro.',false); return; }
     proScanBusy=true;
     proShowScannedProfile(emp);
+    if(typeof proFirebaseSaveScan==='function') proFirebaseSaveScan(emp,'scan',proNowText());
     proScanShow('Profile paoa geche: '+emp.name,true);
     if(navigator.vibrate) navigator.vibrate(120);
     setTimeout(function(){ proScanBusy=false; },1500);
@@ -564,31 +565,57 @@
       db.ref('sfbd/attendance/'+String(emp.qid)).set({name:emp.name||'',checkInAt:emp.checkInAt||'',checkOutAt:emp.checkOutAt||'',lastAction:action,lastTime:time});
     }catch(e){}
   }
+  function proBroadcastPopupDone(qid){
+    var db=proFirebaseInit(); if(!db) return;
+    try{ db.ref('sfbd/popupState').set({qid:String(qid),status:'done',device:proDeviceId,ts:Date.now()}); }catch(e){}
+  }
   function proShowLiveProfile(record){
     var emp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===String(record.qid);});
-    var label={checkin:'Check-In',checkout:'Check-Out',renew:'Renew List'}[record.action]||record.action;
+    var label={scan:'Live Scan',checkin:'Check-In',checkout:'Check-Out',renew:'Renew List'}[record.action]||record.action;
+    if(emp) window.proScannedQid=String(emp.qid);
     var old=document.getElementById('pro-live-popup'); if(old) old.remove();
+    var esc=function(v){return String(v||'—').replace(/&/g,'&amp;').replace(/</g,'&lt;');};
+    var days=emp&&typeof getDaysRemaining==='function'?getDaysRemaining(emp.rpExDate):999;
+    var status=days===999?'—':(days<0?'EXPIRED '+Math.abs(days)+'d':'VALID '+days+'d');
+    var initials=String(record.name||'?').trim().split(/\s+/).slice(0,2).map(function(w){return w[0];}).join('').toUpperCase();
+    var row=function(l,v){return '<div style="display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid #e8edf5"><span style="color:#64748b;font-weight:700;font-size:12.5px">'+l+'</span><span style="color:#0f172a;font-weight:800;font-size:13.5px;text-align:right">'+v+'</span></div>';};
     var box=document.createElement('div');
-    box.id='pro-live-popup';
-    box.style.cssText='position:fixed;top:16px;right:16px;z-index:9999;width:min(380px,calc(100vw - 32px));background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(15,23,42,.35);overflow:hidden;border:1.5px solid #e2e8f0;font-family:Inter,Arial,sans-serif';
-    var body=emp?('QID: '+emp.qid+'<br>Company: '+(emp.company||'—')+'<br>RP Expire: '+(emp.rpExDate||'—')+'<br>Due: '+(emp.due||0).toLocaleString()+' QAR')
-                 :('QID: '+record.qid+'<br>Company: '+(record.company||'—'));
-    box.innerHTML='<div style="background:linear-gradient(135deg,#0f2040,#1e3a5f);color:#fff;padding:16px 18px">'
-      +'<div style="font-size:11px;font-weight:900;letter-spacing:.12em;color:#facc15">LIVE SCAN — '+label.toUpperCase()+'</div>'
-      +'<div style="font-size:20px;font-weight:900;margin-top:3px">'+String(record.name||'').replace(/</g,'&lt;')+'</div>'
-      +'<div style="font-size:12.5px;font-weight:700;color:#cbd5e1">'+record.time+'</div></div>'
-      +'<div style="padding:14px 18px;font-weight:700;font-size:13.5px;color:#1e293b;line-height:1.8">'+body+'</div>'
-      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px 18px">'
-      +'<button id="pro-live-open" style="padding:12px;border:0;border-radius:12px;background:#0f2040;color:#fff;font-weight:900;cursor:pointer">Full Profile</button>'
-      +'<button id="pro-live-close" style="padding:12px;border-radius:12px;background:#f1f5f9;color:#334155;border:1.5px solid #cbd5e1;font-weight:900;cursor:pointer">Close</button></div>';
+    box.id='pro-live-popup'; box.dataset.qid=String(record.qid);
+    box.style.cssText='position:fixed;top:16px;right:16px;z-index:9999;width:min(430px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow-y:auto;background:#fff;border-radius:22px;box-shadow:0 28px 70px rgba(15,23,42,.4);border:1.5px solid #e2e8f0;font-family:Inter,Arial,sans-serif;animation:proPop .35s ease';
+    box.innerHTML='<style>@keyframes proPop{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}</style>'
+      +'<div style="background:radial-gradient(420px 180px at 92% -30px,rgba(250,204,21,.35),transparent 60%),linear-gradient(135deg,#0a1830,#14315e 60%,#6d5206);color:#fff;padding:20px">'
+      +'<div style="display:flex;gap:14px;align-items:center"><div style="width:62px;height:62px;border-radius:18px;background:linear-gradient(135deg,#ca8a04,#facc15);color:#0b1220;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;border:3px solid rgba(255,255,255,.75)">'+esc(initials)+'</div>'
+      +'<div style="flex:1;min-width:0"><div style="font-size:11px;font-weight:900;letter-spacing:.13em;color:#facc15">● LIVE — '+label.toUpperCase()+'</div>'
+      +'<div style="font-size:21px;font-weight:900;line-height:1.15;margin-top:3px">'+esc(record.name)+'</div>'
+      +'<div style="font-size:12.5px;font-weight:700;color:#cbd5e1;margin-top:3px">QID: '+esc(record.qid)+' • '+esc(emp?emp.company:record.company)+'</div>'
+      +'<span style="display:inline-block;margin-top:8px;padding:4px 11px;border-radius:99px;background:#fff;color:'+(days<0?'#b91c1c':'#15803d')+';font-weight:900;font-size:12px">'+status+'</span>'
+      +'</div></div></div>'
+      +'<div style="padding:8px 20px 4px">'
+      +(emp?row('Nationality',esc(emp.nationality))+row('Phone',esc((typeof proSplitPhones==='function')?proSplitPhones(emp.phone||'').join(', '):emp.phone))
+           +row('RP Expire',esc(emp.rpExDate))+row('Coming Date',esc(emp.commingDate))
+           +row('Balance Due','<span style="color:'+((emp.due||0)>0?'#dc2626':'#15803d')+'">'+(emp.due||0).toLocaleString()+' QAR</span>')
+           +row('Note',esc(emp.note)):'')
+      +'</div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 20px 20px">'
+      +'<button data-live="checkin" style="padding:13px;border:0;border-radius:13px;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;font-weight:900;cursor:pointer">Check-In</button>'
+      +'<button data-live="checkout" style="padding:13px;border:0;border-radius:13px;background:linear-gradient(135deg,#b91c1c,#ef4444);color:#fff;font-weight:900;cursor:pointer">Check-Out</button>'
+      +'<button data-live="payment" style="padding:13px;border:0;border-radius:13px;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;font-weight:900;cursor:pointer">Payment</button>'
+      +'<button data-live="profile" style="padding:13px;border:0;border-radius:13px;background:#0f2040;color:#fff;font-weight:900;cursor:pointer">Full Profile</button>'
+      +'<button data-live="close" style="grid-column:1/-1;padding:11px;border-radius:13px;background:#f1f5f9;color:#334155;border:1.5px solid #cbd5e1;font-weight:900;cursor:pointer">Close</button>'
+      +'</div>';
     document.body.appendChild(box);
-    document.getElementById('pro-live-close').onclick=function(){ box.remove(); };
-    document.getElementById('pro-live-open').onclick=function(){
-      box.remove();
-      if(emp && typeof openEmployeeModal==='function') openEmployeeModal(emp.qid);
-    };
+    box.querySelectorAll('[data-live]').forEach(function(btn){
+      btn.onclick=async function(){
+        var act=btn.dataset.live;
+        box.remove();
+        proBroadcastPopupDone(record.qid);
+        if(act==='close') return;
+        if(emp && typeof proScanAction==='function' && (act==='checkin'||act==='checkout')) await proScanAction(act);
+        else if(emp && typeof openEmployeeModal==='function') openEmployeeModal(emp.qid);
+      };
+    });
     if(typeof showToast==='function') showToast(label+': '+record.name,'✅');
-    setTimeout(function(){ if(box.parentNode) box.remove(); },30000);
+    setTimeout(function(){ if(box.parentNode) box.remove(); },60000);
   }
   document.addEventListener('DOMContentLoaded',function(){
     var db=proFirebaseInit(); if(!db) return;
@@ -600,6 +627,14 @@
       if(Date.now()-(record.ts||0)>120000) return;
       proShowLiveProfile(record);
       if(typeof silentBackgroundSync==='function') setTimeout(function(){ silentBackgroundSync(false); },2500);
+    });
+    var firstState=true;
+    db.ref('sfbd/popupState').on('value',function(snap){
+      var st=snap.val();
+      if(firstState){ firstState=false; return; }
+      if(!st || st.status!=='done' || st.device===proDeviceId) return;
+      var box=document.getElementById('pro-live-popup');
+      if(box && box.dataset.qid===String(st.qid)) box.remove();
     });
   });
 </script>

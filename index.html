@@ -6,6 +6,11 @@
 <title>SFBD Management System</title>
 <meta name="description" content="SFBD Management System — Staff, QID, Company, Due and Payment Management">
 <meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SFBD">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23d4af37%27/%3E%3Ctext x=%2732%27 y=%2742%27 font-family=%27Arial%27 font-size=%2724%27 font-weight=%27900%27 text-anchor=%27middle%27 fill=%27%230b1220%27%3ESF%3C/text%3E%3C/svg%3E">
 <!-- Tailwind CSS -->
 <script src="https://cdn.tailwindcss.com"></script>
@@ -290,6 +295,41 @@
     if(typeof showToast==='function') showToast('QID copied: '+qid+' — MOI-te paste koro','✅');
     window.open(PRO_MOI_URL+'#sfbd_qid='+encodeURIComponent(qid)+'&sfbd_dob='+encodeURIComponent(dob),'_blank','noopener');
   }
+</script>
+
+<style id="pro-install-style">
+  #proInstallBtn{padding:8px 14px;border-radius:10px;font-weight:900;font-size:12.5px;border:0;background:linear-gradient(135deg,#15803d,#22c55e);color:#ffffff;cursor:pointer;box-shadow:0 4px 14px rgba(34,197,94,.35)}
+  #proInstallBtn:active{transform:scale(.96)}
+</style>
+<script id="pro-install-app">
+  (function(){
+    var deferredPrompt=null;
+    window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferredPrompt=e; });
+    if('serviceWorker' in navigator){
+      window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+    }
+    document.addEventListener('DOMContentLoaded',function(){
+      if(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) return; // already installed
+      var btn=document.createElement('button');
+      btn.id='proInstallBtn'; btn.type='button'; btn.textContent='App Install';
+      btn.onclick=async function(){
+        if(deferredPrompt){
+          deferredPrompt.prompt();
+          var choice=await deferredPrompt.userChoice;
+          if(choice && choice.outcome==='accepted'){ btn.remove(); }
+          deferredPrompt=null;
+        }else{
+          alert('App install korte:\n\nAndroid/Computer Chrome: upore dane 3-dot menu (⋮) chap diye "Install app" ba "Add to Home screen" chapao.\n\niPhone Safari: Share button chap diye "Add to Home Screen" chapao.');
+        }
+      };
+      var addBtn=[].slice.call(document.querySelectorAll('header button')).filter(function(b){return /add staff/i.test(b.textContent);})[0];
+      if(addBtn&&addBtn.parentNode) addBtn.parentNode.insertBefore(btn,addBtn);
+    });
+    window.addEventListener('appinstalled',function(){
+      var b=document.getElementById('proInstallBtn'); if(b)b.remove();
+      if(typeof showToast==='function') showToast('App installed','✅');
+    });
+  })();
 </script>
 </head>
 <body class="min-h-screen pb-12 selection:bg-gold-500 selection:text-dark-950">

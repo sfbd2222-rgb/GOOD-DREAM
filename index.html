@@ -331,6 +331,16 @@
     });
   })();
 </script>
+
+<style id="pro-table-fit">
+  .pro-staff-table{table-layout:fixed;width:100%}
+  .pro-staff-table th{padding:11px 6px!important;font-size:11px!important;white-space:normal;line-height:1.25}
+  .pro-staff-table td{padding:10px 6px!important;overflow:hidden;text-overflow:ellipsis}
+  .pro-staff-table td:nth-child(2){overflow:visible}
+  .pro-staff-table .pro-inline-date,.pro-staff-table .pro-inline-note{width:100%!important;min-width:0;padding:7px 6px;font-size:12.5px}
+  .pro-staff-table td button{padding:5px 7px!important;font-size:11px!important}
+  @media(max-width:900px){.pro-staff-table{min-width:1020px}}
+</style>
 </head>
 <body class="min-h-screen pb-12 selection:bg-gold-500 selection:text-dark-950">
 
@@ -385,7 +395,7 @@
 
   <!-- TOP HEADER -->
   <header class="sticky top-0 z-40 gold-glass border-b border-gold-600/30 px-4 py-3 shadow-2xl">
-    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+    <div class="max-w-[1520px] mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
       <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
         <div class="flex items-center gap-3">
           <div id="headerLogoText" class="w-11 h-11 rounded-xl bg-gradient-to-tr from-gold-700 via-gold-500 to-yellow-200 flex items-center justify-center text-dark-950 font-black text-xl shadow-lg border border-gold-300 shrink-0">
@@ -436,7 +446,7 @@
   </header>
 
   <!-- MAIN CONTAINER -->
-  <main class="max-w-7xl mx-auto px-4 mt-5">
+  <main class="max-w-[1520px] mx-auto px-3 mt-5">
     
     <!-- STATS COUNTER GRID (6 CARDS) -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
@@ -2751,7 +2761,8 @@ Each object must follow this exact schema:
     return `
       <div class="gold-glass rounded-xl overflow-hidden border border-slate-800 shadow-2xl">
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+          <table class="w-full text-left border-collapse pro-staff-table">
+            <colgroup><col style="width:3%"><col style="width:14%"><col style="width:10%"><col style="width:10%"><col style="width:11.5%"><col style="width:11%"><col style="width:8%"><col style="width:8.5%"><col style="width:9%"><col style="width:6%"><col style="width:4.5%"><col style="width:4.5%"></colgroup>
             <thead>
               <tr class="bg-slate-950/90 border-b border-gold-500/30 text-[10px] uppercase tracking-wider text-gold-400 font-bold">
                 <th class="py-3 px-3">#</th>

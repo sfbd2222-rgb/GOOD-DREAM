@@ -575,6 +575,14 @@
           <p class="text-xs text-slate-400">Sorted by nearest appointment / coming date first.</p>
         </div>
       </div>
+      <div class="gold-glass p-3 rounded-xl flex flex-wrap items-center gap-2">
+        <button type="button" id="pro-coming-all" onclick="proSetComingMode('all')" class="px-4 py-2.5 rounded-xl font-black text-[13px]">All Coming <span id="pro-coming-all-count"></span></button>
+        <button type="button" id="pro-coming-today" onclick="proSetComingMode('today')" class="px-4 py-2.5 rounded-xl font-black text-[13px]">Today Coming <span id="pro-coming-today-count"></span></button>
+        <span class="font-bold text-[13px]" style="color:#475569">Date diye filter:</span>
+        <input type="date" id="pro-coming-date" onchange="proSetComingMode('date')" class="px-3 py-2 rounded-xl font-bold" style="border:1.5px solid #cbd5e1">
+        <button type="button" onclick="proClearComingFilter()" class="px-3 py-2.5 rounded-xl font-black text-[13px]" style="background:#fee2e2;color:#b91c1c;border:1.5px solid #fca5a5">Clear</button>
+        <span id="pro-coming-showing" class="font-bold text-[13px]" style="color:#475569"></span>
+      </div>
       <div id="comingListGrid"></div>
     </section>
 
@@ -2855,11 +2863,49 @@ Each object must follow this exact schema:
     }
   }
 
+  function proTodayISO() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function proComingISO(e) {
+    return (typeof normalizeDateToISO === 'function' ? normalizeDateToISO(e.commingDate || '') : String(e.commingDate || '').slice(0, 10));
+  }
+  function proSetComingMode(mode) {
+    window.proComingMode = mode;
+    renderComingList();
+  }
+  function proClearComingFilter() {
+    window.proComingMode = 'all';
+    const d = document.getElementById('pro-coming-date');
+    if (d) d.value = '';
+    renderComingList();
+  }
   function renderComingList() {
-    const list = employees
+    const mode = window.proComingMode || 'all';
+    const today = proTodayISO();
+    const dateEl = document.getElementById('pro-coming-date');
+    const picked = dateEl ? dateEl.value : '';
+    const all = employees
       .filter(e => e.commingDate && String(e.commingDate).trim() !== '')
       .sort((a, b) => new Date(a.commingDate) - new Date(b.commingDate));
-    document.getElementById('comingListGrid').innerHTML = renderTableHTML(list);
+    const todayList = all.filter(e => proComingISO(e) === today);
+    let list = all, label = 'All Coming: ' + all.length + ' jon';
+    if (mode === 'today') { list = todayList; label = 'Today (' + today + ') Coming: ' + list.length + ' jon'; }
+    else if (mode === 'date' && picked) { list = all.filter(e => proComingISO(e) === picked); label = picked + ' tarikhe Coming: ' + list.length + ' jon'; }
+    const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setText('pro-coming-all-count', '(' + all.length + ')');
+    setText('pro-coming-today-count', '(' + todayList.length + ')');
+    setText('pro-coming-showing', label);
+    [['pro-coming-all', mode === 'all'], ['pro-coming-today', mode === 'today']].forEach(([id, active]) => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.style.background = active ? 'linear-gradient(135deg,#ca8a04,#d4af37)' : '#eef2f7';
+      b.style.color = active ? '#0b1220' : '#1e293b';
+      b.style.border = active ? '1.5px solid #ca8a04' : '1.5px solid #cbd5e1';
+    });
+    document.getElementById('comingListGrid').innerHTML = list.length
+      ? renderTableHTML(list)
+      : '<div class="gold-glass p-10 rounded-xl text-center font-bold" style="color:#475569">Ei date-e keu coming nai.</div>';
   }
 
   // ===========================================================================

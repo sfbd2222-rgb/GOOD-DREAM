@@ -442,9 +442,6 @@
     if(action==='checkout' && String(emp.checkOutAt||'').slice(0,10)===today){
       proScanShow('Already Check-Out hoyeche ajke: '+emp.name+' ('+emp.checkOutAt+')',false); return;
     }
-    if(action==='renew' && emp.inRenewalReview){
-      proScanShow('Already Renew List-e ache: '+emp.name,false); return;
-    }
     if(action!=='payment' && action!=='profile'){
       window.proScanSaving=true;
       document.querySelectorAll('.pro-scan-action-btn').forEach(function(b){ b.disabled=true; b.style.opacity='.55'; });
@@ -457,9 +454,6 @@
     }else if(action==='checkout'){
       emp.checkOutAt=now;
       msg='Check-Out hoyeche: '+emp.name+' ('+now+')';
-    }else if(action==='renew'){
-      emp.inRenewalReview=true; emp.renewalRequestedDate=now;
-      msg='Renew List-e fela hoyeche: '+emp.name;
     }else if(action==='payment'||action==='profile'){
       await proCloseScanner();
       if(typeof openEmployeeModal==='function') openEmployeeModal(emp.qid);
@@ -468,9 +462,17 @@
     if(typeof postToSheet==='function') postToSheet('addOrUpdate',{employee:emp});
     proSaveAttendance(emp,action,now); proRenderScanHistory();
     if(typeof proFirebaseSaveScan==='function') proFirebaseSaveScan(emp,action,now);
-    proScanShow(msg+' — Firebase-e save hoyeche, onno device-e live dekhabe.',true);
-    proShowScannedProfile(emp);
+    proScanShow(msg+' — save hoyeche. Notun scan-er jonno camera khulche...',true);
     if(navigator.vibrate) navigator.vibrate(120);
+    var modal=document.getElementById('scanModal');
+    if(modal && !modal.classList.contains('hidden')){
+      setTimeout(function(){
+        var prof=document.getElementById('pro-scan-profile');
+        if(prof){ prof.classList.add('hidden'); prof.innerHTML=''; }
+        proScanBusy=false;
+        proOpenScanner();
+      },1400);
+    }
   }
   async function proHandleScan(text){
     if(proScanBusy) return;
@@ -755,19 +757,6 @@
 </style>
 
 <script id="pro-profile-actions">
-  function proProfileRenew(){
-    var qidEl=document.getElementById('m-qid');
-    var qid=qidEl?String(qidEl.textContent||'').replace(/\D/g,''):'';
-    var emp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===qid;});
-    if(!emp) return;
-    if(emp.inRenewalReview){ if(typeof showToast==='function') showToast('Already Renew List-e ache','✅'); return; }
-    emp.inRenewalReview=true;
-    emp.renewalRequestedDate=(typeof proNowText==='function')?proNowText():'';
-    if(typeof postToSheet==='function') postToSheet('addOrUpdate',{employee:emp});
-    if(typeof proFirebaseSaveScan==='function') proFirebaseSaveScan(emp,'renew',emp.renewalRequestedDate);
-    if(typeof proRenderProfileHero==='function') proRenderProfileHero();
-    if(typeof showToast==='function') showToast('Renew List-e fela hoyeche: '+emp.name,'✅');
-  }
 </script>
 
 <script id="pro-print-profile">

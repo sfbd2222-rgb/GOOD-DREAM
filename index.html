@@ -359,6 +359,10 @@
   }
   function proOpenScanner(){
     document.getElementById('scanModal').classList.remove('hidden');
+    var _reader=document.getElementById('pro-scan-reader');
+    if(_reader) _reader.style.display='block';
+    var _prof=document.getElementById('pro-scan-profile');
+    if(_prof){ _prof.classList.add('hidden'); _prof.innerHTML=''; }
     proSetScanMode(proScanMode||'checkin'); proRenderScanHistory();
     if(typeof Html5Qrcode==='undefined'){
       proScanShow('Camera scanner load hoy nai. Internet check kore abar kholo, ba niche QID number likho.',false);
@@ -475,6 +479,10 @@
     var emp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===m[0];});
     if(!emp){ proScanShow('QID '+m[0]+' system-e nai. Age Add Staff diye jog koro.',false); return; }
     proScanBusy=true;
+    if(typeof proBeep==='function') proBeep(1);
+    if(proScanner){ proScanner.stop().catch(function(){}); }
+    var reader=document.getElementById('pro-scan-reader');
+    if(reader) reader.style.display='none';
     proShowScannedProfile(emp);
     if(typeof proFirebaseSaveScan==='function') proFirebaseSaveScan(emp,'scan',proNowText());
     proScanShow('Profile paoa geche: '+emp.name,true);
@@ -604,6 +612,8 @@
       +'<button data-live="close" style="grid-column:1/-1;padding:11px;border-radius:13px;background:#f1f5f9;color:#334155;border:1.5px solid #cbd5e1;font-weight:900;cursor:pointer">Close</button>'
       +'</div>';
     document.body.appendChild(box);
+    if(typeof proBeep==='function') proBeep(2);
+    if(navigator.vibrate) navigator.vibrate([120,80,120]);
     box.querySelectorAll('[data-live]').forEach(function(btn){
       btn.onclick=async function(){
         var act=btn.dataset.live;
@@ -779,7 +789,39 @@
       +'.head{background:linear-gradient(135deg,#0f2040,#1e3a5f);color:#fff;padding:24px}.brand{color:#facc15;font-size:12px;font-weight:900;letter-spacing:2px}'
       +'.name{font-size:27px;font-weight:900;margin-top:5px}.sub{color:#cbd5e1;font-weight:700;margin-top:4px}'
       +'table{width:100%;border-collapse:collapse}.foot{padding:14px;text-align:center;color:#64748b;font-size:12px;font-weight:700}'
-      +'@media print{body{margin:8px}}</style></head><body><div class="card">'
+      +'@media print{body{margin:8px}}</style>
+<script id="pro-beep-sound">
+  var proAudioCtx=null;
+  function proUnlockAudio(){
+    try{
+      if(!proAudioCtx) proAudioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      if(proAudioCtx.state==='suspended') proAudioCtx.resume();
+    }catch(e){}
+  }
+  document.addEventListener('click',proUnlockAudio);
+  document.addEventListener('touchstart',proUnlockAudio);
+  function proBeep(times){
+    proUnlockAudio();
+    if(!proAudioCtx) return;
+    var n=times||1;
+    for(var i=0;i<n;i++){
+      (function(delay){
+        setTimeout(function(){
+          try{
+            var o=proAudioCtx.createOscillator(), g=proAudioCtx.createGain();
+            o.type='sine'; o.frequency.value=1568;
+            g.gain.setValueAtTime(0.0001,proAudioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.35,proAudioCtx.currentTime+0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001,proAudioCtx.currentTime+0.22);
+            o.connect(g); g.connect(proAudioCtx.destination);
+            o.start(); o.stop(proAudioCtx.currentTime+0.25);
+          }catch(e){}
+        },delay);
+      })(i*320);
+    }
+  }
+</script>
+</head><body><div class="card">'
       +'<div class="head"><div class="brand">SFBD MANAGEMENT SYSTEM</div><div class="name">'+esc(emp.name)+'</div>'
       +'<div class="sub">QID: '+esc(emp.qid)+' • '+esc(emp.company)+'</div></div><table>'
       +row('QID Status',status)+row('Nationality',esc(emp.nationality))+row('Date of Birth',esc(dob))

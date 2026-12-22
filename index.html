@@ -1202,53 +1202,137 @@
     };
     handle('pro-qu-front','pro-qu-front-prev','front');
     handle('pro-qu-back','pro-qu-back-prev','back');
-    document.getElementById('pro-qu-upload').onclick=proUploadQidPdf;
+    document.getElementById('pro-qu-upload').onclick=proPreviewQidPdf;
   }
   function proCropEnhanceCard(file){
     return new Promise(function(resolve,reject){
       var img=new Image();
       img.onload=function(){
-        var ratio=1.586, w=img.naturalWidth, h=img.naturalHeight;
-        var cropW=w*0.96, cropH=cropW/ratio;
-        if(cropH>h){ cropH=h; cropW=h*ratio; }
-        var x=(w-cropW)/2, y=(h-cropH)/2;
-        var canvas=document.createElement('canvas');
-        canvas.width=1200; canvas.height=Math.round(1200/ratio);
-        var ctx=canvas.getContext('2d');
-        ctx.filter='contrast(1.18) brightness(1.06) saturate(1.08)';
-        ctx.drawImage(img,x,y,cropW,cropH,0,0,canvas.width,canvas.height);
-        resolve(canvas.toDataURL('image/jpeg',0.92));
+        try{ resolve(proDetectAndWarpCard(img)); }
+        catch(e){
+          var canvas=document.createElement('canvas');
+          canvas.width=1200; canvas.height=756;
+          var ctx=canvas.getContext('2d');
+          ctx.filter='contrast(1.18) brightness(1.06)';
+          ctx.drawImage(img,0,0,canvas.width,canvas.height);
+          resolve(canvas.toDataURL('image/jpeg',0.92));
+        }
       };
       img.onerror=reject;
       img.src=URL.createObjectURL(file);
     });
   }
-  async function proUploadQidPdf(){
+  function proDetectAndWarpCard(img){
+    var maxW=900, scale=Math.min(1,maxW/img.naturalWidth);
+    var w=Math.round(img.naturalWidth*scale), h=Math.round(img.naturalHeight*scale);
+    var src=document.createElement('canvas'); src.width=w; src.height=h;
+    var sctx=src.getContext('2d'); sctx.drawImage(img,0,0,w,h);
+    var data=sctx.getImageData(0,0,w,h).data;
+    var pts=[];
+    for(var y=0;y<h;y+=3){
+      for(var x=0;x<w;x+=3){
+        var i=(y*w+x)*4, r=data[i], g=data[i+1], b=data[i+2];
+        var mx=Math.max(r,g,b), mn=Math.min(r,g,b);
+        // QID card sada/halka, kom saturation
+        if(mx>165 && (mx-mn)<58) pts.push([x,y]);
+      }
+    }
+    if(pts.length<300) throw new Error('card not found');
+    // corner: extreme sum/diff
+    var tl=pts[0],tr=pts[0],br=pts[0],bl=pts[0];
+    pts.forEach(function(pt){
+      if(pt[0]+pt[1]<tl[0]+tl[1]) tl=pt;
+      if(pt[0]-pt[1]>tr[0]-tr[1]) tr=pt;
+      if(pt[0]+pt[1]>br[0]+br[1]) br=pt;
+      if(pt[0]-pt[1]<bl[0]-bl[1]) bl=pt;
+    });
+    // ektu vitore shrink, border noise bad
+    var cx=(tl[0]+tr[0]+br[0]+bl[0])/4, cy=(tl[1]+tr[1]+br[1]+bl[1])/4;
+    var shrink=function(pt){ return [pt[0]+(cx-pt[0])*0.012, pt[1]+(cy-pt[1])*0.012]; };
+    tl=shrink(tl); tr=shrink(tr); br=shrink(br); bl=shrink(bl);
+    var outW=1200,outH=756;
+    var out=document.createElement('canvas'); out.width=outW; out.height=outH;
+    var octx=out.getContext('2d');
+    var outData=octx.createImageData(outW,outH);
+    // bilinear interpolation quad -> rect
+    for(var oy=0;oy<outH;oy++){
+      var v=oy/(outH-1);
+      for(var ox=0;ox<outW;ox++){
+        var u=ox/(outW-1);
+        var topX=tl[0]+(tr[0]-tl[0])*u, topY=tl[1]+(tr[1]-tl[1])*u;
+        var botX=bl[0]+(br[0]-bl[0])*u, botY=bl[1]+(br[1]-bl[1])*u;
+        var sx=Math.round(topX+(botX-topX)*v), sy=Math.round(topY+(botY-topY)*v);
+        sx=Math.max(0,Math.min(w-1,sx)); sy=Math.max(0,Math.min(h-1,sy));
+        var si=(sy*w+sx)*4, oi=(oy*outW+ox)*4;
+        // contrast + brightness enhance
+        for(var c=0;c<3;c++){
+          var val=data[si+c];
+          val=(val-128)*1.16+128+8;
+          outData.data[oi+c]=Math.max(0,Math.min(255,val));
+        }
+        outData.data[oi+3]=255;
+      }
+    }
+    octx.putImageData(outData,0,0);
+    return out.toDataURL('image/jpeg',0.92);
+  }
+  async function proMakeQidPdfData(){
+    if(typeof window.jspdf==='undefined'){
+      await new Promise(function(resolve,reject){
+        var sc=document.createElement('script');
+        sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+        sc.onload=resolve; sc.onerror=reject; document.head.appendChild(sc);
+      });
+    }
+    var pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    pdf.setFontSize(13); pdf.setFont('helvetica','bold');
+    pdf.text('QID Card - '+(proQidUpdateEmp.name||''),105,14,{align:'center'});
+    if(proQidFront) pdf.addImage(proQidFront,'JPEG',15,20,180,113.5);
+    if(proQidBack) pdf.addImage(proQidBack,'JPEG',15,142,180,113.5);
+    return pdf.output('datauristring');
+  }
+  async function proPreviewQidPdf(){
+    var msg=document.getElementById('pro-qu-msg');
+    if(!proQidUpdateEmp){ msg.style.color='#b91c1c'; msg.textContent='Age QID diye staff khujo.'; return; }
+    if(!proQidFront && !proQidBack){ msg.style.color='#b91c1c'; msg.textContent='Front ba Back side-er photo nao.'; return; }
+    msg.style.color='#334155'; msg.textContent='PDF preview banano hocche...';
+    try{
+      var pdfData=await proMakeQidPdfData();
+      msg.textContent='';
+      var old=document.getElementById('pro-qid-preview'); if(old) old.remove();
+      var box=document.createElement('div');
+      box.id='pro-qid-preview';
+      box.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(2,6,23,.85);display:flex;flex-direction:column;padding:14px';
+      box.innerHTML='<div style="color:#fff;font-weight:900;font-size:17px;margin-bottom:10px">PDF Preview — thik thakle Upload koro</div>'
+        +'<iframe src="'+pdfData+'" style="flex:1;width:100%;border:0;border-radius:16px;background:#fff"></iframe>'
+        +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">'
+        +'<button type="button" id="pro-qp-cancel" style="padding:15px;border-radius:15px;border:0;background:#fee2e2;color:#991b1b;font-weight:900;font-size:15px;cursor:pointer">Cancel</button>'
+        +'<button type="button" id="pro-qp-upload" style="padding:15px;border-radius:15px;border:0;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;font-weight:900;font-size:15px;cursor:pointer">Upload Koro</button>'
+        +'</div>';
+      document.body.appendChild(box);
+      document.getElementById('pro-qp-cancel').onclick=function(){ box.remove(); };
+      document.getElementById('pro-qp-upload').onclick=function(){ proUploadQidPdf(pdfData); };
+    }catch(e){
+      msg.style.color='#b91c1c'; msg.textContent='PDF preview banano jay nai. Abar try koro.';
+    }
+  }
+  async function proUploadQidPdf(pdfData){
     var msg=document.getElementById('pro-qu-msg');
     var btn=document.getElementById('pro-qu-upload');
     if(!proQidUpdateEmp){ msg.style.color='#b91c1c'; msg.textContent='Age QID diye staff khujo.'; return; }
     if(!proQidFront && !proQidBack){ msg.style.color='#b91c1c'; msg.textContent='Front ba Back side-er photo nao.'; return; }
-    btn.disabled=true; btn.textContent='PDF banano hocche...';
+    btn.disabled=true; btn.textContent='Upload hocche...';
     try{
-      if(typeof window.jspdf==='undefined'){
-        await new Promise(function(resolve,reject){
-          var sc=document.createElement('script');
-          sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-          sc.onload=resolve; sc.onerror=reject; document.head.appendChild(sc);
-        });
-      }
-      var pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
-      pdf.setFontSize(13); pdf.setFont('helvetica','bold');
-      pdf.text('QID Card - '+(proQidUpdateEmp.name||''),105,14,{align:'center'});
-      if(proQidFront) pdf.addImage(proQidFront,'JPEG',15,20,180,113.5);
-      if(proQidBack) pdf.addImage(proQidBack,'JPEG',15,142,180,113.5);
-      var pdfData=pdf.output('datauristring');
       proQidUpdateEmp.qidCardUrl=pdfData;
       await postToSheet('addOrUpdate',{employee:proQidUpdateEmp,files:{qidCard:{data:pdfData}}});
       msg.style.color='#15803d';
       msg.textContent='SUCCESS: QID PDF profile-e upload hoyeche — '+proQidUpdateEmp.name;
       if(typeof showToast==='function') showToast('QID Update SUCCESS','✅');
       btn.textContent='Upload Hoyeche ✓';
+      setTimeout(function(){
+        var pv=document.getElementById('pro-qid-preview'); if(pv) pv.remove();
+        var md=document.getElementById('pro-qid-update-modal'); if(md) md.remove();
+      },900);
     }catch(e){
       msg.style.color='#b91c1c';
       msg.textContent='SAVE HOI NAI (RED): Upload hoy nai. Internet check kore abar try koro.';

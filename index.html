@@ -1444,6 +1444,137 @@
     }
   }
 </script>
+
+<style id="pro-theme-a2z-fix">
+  /* ===== A2Z DARK + LIGHT CONTRAST FIX ===== */
+  /* Light: colored button-e sada lekha thakbe */
+  body.pro-light button[class*="bg-blue"],body.pro-light button[class*="bg-emerald"],
+  body.pro-light button[class*="bg-green"],body.pro-light button[class*="bg-red"],
+  body.pro-light button[class*="bg-rose"],body.pro-light button[class*="bg-indigo"],
+  body.pro-light button[class*="bg-purple"],body.pro-light button[class*="bg-violet"],
+  body.pro-light button[class*="from-blue"],body.pro-light button[class*="from-emerald"],
+  body.pro-light button[class*="from-green"],body.pro-light button[class*="from-red"],
+  body.pro-light button[class*="from-indigo"],body.pro-light button[class*="from-purple"]{color:#ffffff!important}
+  body.pro-light button[class*="from-gold"],body.pro-light button[class*="bg-gold"],
+  body.pro-light button[class*="from-yellow"],body.pro-light button[class*="bg-yellow"]{color:#0b1220!important}
+  /* Light: header/license/sync */
+  body.pro-light #licenseExpiryCard{background:#0f2040!important;border-color:#d4af37!important}
+  body.pro-light #licenseExpiryCard *{color:#facc15!important}
+  body.pro-light #syncStatus{background:#dcfce7!important;color:#15803d!important;border-color:#86efac!important}
+  /* Dark: base text */
+  body:not(.pro-light){color:#e2e8f0!important}
+  body:not(.pro-light) h1,body:not(.pro-light) h2,body:not(.pro-light) h3,body:not(.pro-light) h4{color:#f8fafc!important}
+  body:not(.pro-light) label{color:#cbd5e1!important;font-weight:700}
+  body:not(.pro-light) [class*="text-slate-600"],body:not(.pro-light) [class*="text-slate-500"]{color:#a8b6cc!important}
+  body:not(.pro-light) [class*="text-slate-400"]{color:#b6c2d6!important}
+  body:not(.pro-light) input,body:not(.pro-light) select,body:not(.pro-light) textarea{
+    background:#0f172a!important;color:#f1f5f9!important;border:1.5px solid #334155!important;color-scheme:dark}
+  body:not(.pro-light) input::placeholder{color:#7d8da8!important}
+  body:not(.pro-light) table td{color:#dbe4f3!important;font-size:13.5px}
+  body:not(.pro-light) table td div,body:not(.pro-light) table td span{color:#dbe4f3!important}
+  body:not(.pro-light) table td:nth-child(2) div:first-child{color:#ffffff!important;font-weight:800!important}
+  body:not(.pro-light) table td:nth-child(3){color:#93c5fd!important;font-weight:800!important}
+  body:not(.pro-light) table td a{color:#4ade80!important;font-weight:800}
+  body:not(.pro-light) table tbody tr{border-bottom:1px solid #1e293b}
+  body:not(.pro-light) table tbody tr:nth-child(even){background:rgba(30,41,59,.35)}
+  body:not(.pro-light) table tbody tr:hover{background:rgba(212,175,55,.08)!important}
+  /* Dark: inline sada card/modal/drawer/pager */
+  body:not(.pro-light) #pro-mobile-drawer{background:#0e1626!important;color:#f1f5f9!important}
+  body:not(.pro-light) #pro-mobile-drawer [data-menu]{background:#16213a!important;color:#f1f5f9!important;border-color:#2a3a5c!important}
+  body:not(.pro-light) #pro-mobile-menu-btn{background:#16213a!important;border-color:#334155!important}
+  body:not(.pro-light) #pro-mobile-menu-btn span{background:#facc15!important}
+  body:not(.pro-light) #pro-qid-update-modal>div{background:#0e1626!important;color:#f1f5f9!important}
+  body:not(.pro-light) #pro-qid-update-modal h3{color:#f8fafc!important}
+  body:not(.pro-light) #pro-qid-update-modal p{color:#a8b6cc!important}
+  body:not(.pro-light) #pro-directory-pager button{background:#16213a!important;color:#f1f5f9!important;border-color:#334155!important}
+  body:not(.pro-light) #pro-remind-search{background:#0f172a!important;color:#f1f5f9!important;border-color:#334155!important}
+  body:not(.pro-light) #pro-remind-summary{color:#cbd5e1!important}
+  /* Dui mode-ei profile/scan lekha clear */
+  #pro-scan-profile,#pro-live-popup{color:#0f172a}
+  body:not(.pro-light) .gold-glass{color:#e2e8f0}
+  /* choto lekha boro + clear */
+  [class*="text-[9px]"],[class*="text-[10px]"]{font-weight:700}
+</style>
+
+<script id="pro-manager-settings">
+  var proCustomPassHash='';
+  function proPassHash(pass){
+    var raw=String(pass||'')+'|'+(typeof proScopeId==='function'?proScopeId():'sfbd');
+    var h1=5381,h2=52711;
+    for(var i=0;i<raw.length;i++){ h1=((h1<<5)+h1+raw.charCodeAt(i))|0; h2=((h2<<5)-h2+raw.charCodeAt(i)*17)|0; }
+    return 'h_'+Math.abs(h1).toString(36)+Math.abs(h2).toString(36);
+  }
+  function proCheckManagerPass(pass){
+    if(proCustomPassHash) return proPassHash(pass)===proCustomPassHash;
+    return pass==='SFBD' || (typeof MANAGER_PASSWORD!=='undefined' && pass===MANAGER_PASSWORD);
+  }
+  async function proLoadManagerSettings(){
+    try{
+      var db=(typeof proFirebaseInit==='function')?proFirebaseInit():null;
+      if(!db) return;
+      var snap=await db.ref(proScopePath()+'/settings').once('value');
+      var st=snap.val()||{};
+      if(st.managerPasswordHash) proCustomPassHash=st.managerPasswordHash;
+      if(st.geminiApiKey){
+        try{ localStorage.setItem('sfbd_gemini_api_key',st.geminiApiKey); }catch(e){}
+        var inp=document.getElementById('geminiApiKeyInput');
+        if(inp) inp.value=st.geminiApiKey;
+        if(typeof updateManagerUIState==='function') updateManagerUIState();
+      }
+    }catch(e){}
+  }
+  async function proSaveManagerSettings(patch){
+    var db=(typeof proFirebaseInit==='function')?proFirebaseInit():null;
+    if(!db) throw new Error('Firebase load hoy nai');
+    patch.updatedAt=new Date().toISOString();
+    await db.ref(proScopePath()+'/settings').update(patch);
+  }
+  async function proChangeManagerPassword(){
+    var cur=document.getElementById('pro-mgr-cur-pass').value;
+    var nw=document.getElementById('pro-mgr-new-pass').value.trim();
+    var cf=document.getElementById('pro-mgr-confirm-pass').value.trim();
+    var msg=document.getElementById('pro-mgr-pass-msg');
+    if(!proCheckManagerPass(cur)){ msg.style.color='#dc2626'; msg.textContent='Current password vul.'; return; }
+    if(nw.length<4){ msg.style.color='#dc2626'; msg.textContent='New password kompokkhe 4 letter/number dao.'; return; }
+    if(nw!==cf){ msg.style.color='#dc2626'; msg.textContent='New password ar confirm password mile nai.'; return; }
+    try{
+      var hash=proPassHash(nw);
+      await proSaveManagerSettings({managerPasswordHash:hash});
+      proCustomPassHash=hash;
+      msg.style.color='#15803d';
+      msg.textContent='SUCCESS: Password change hoye Firebase-e save hoyeche. Ekhon theke ei access key-r jonno ei password.';
+      document.getElementById('pro-mgr-cur-pass').value='';
+      document.getElementById('pro-mgr-new-pass').value='';
+      document.getElementById('pro-mgr-confirm-pass').value='';
+    }catch(e){
+      msg.style.color='#dc2626'; msg.textContent='SAVE HOI NAI: Firebase-e save hoy nai. Internet check koro.';
+    }
+  }
+  function proSetupManagerSettingsCard(){
+    var sec=document.getElementById('sec-manager');
+    if(!sec || document.getElementById('pro-mgr-settings-card')) return;
+    var card=document.createElement('div');
+    card.id='pro-mgr-settings-card';
+    card.className='gold-glass p-5';
+    card.innerHTML='<h3 style="font-size:17px;font-weight:900;margin-bottom:6px">Manager Password Change</h3>'
+      +'<p style="font-size:13px;font-weight:700;opacity:.75;margin-bottom:14px">Proti access key/company-r password alada. Change korle Firebase-e save hobe, sob device-e ei password kaj korbe.</p>'
+      +'<div style="display:grid;gap:10px;max-width:460px">'
+      +'<input id="pro-mgr-cur-pass" type="password" placeholder="Current Password">'
+      +'<input id="pro-mgr-new-pass" type="password" placeholder="New Password">'
+      +'<input id="pro-mgr-confirm-pass" type="password" placeholder="Confirm New Password">'
+      +'<button type="button" id="pro-mgr-pass-btn" style="padding:13px;border-radius:13px;border:0;background:linear-gradient(135deg,#ca8a04,#d4af37);color:#0b1220;font-weight:900;cursor:pointer">Password Change Koro</button>'
+      +'<div id="pro-mgr-pass-msg" style="font-weight:800;font-size:13.5px"></div></div>';
+    sec.insertBefore(card,sec.firstChild);
+    document.getElementById('pro-mgr-pass-btn').onclick=proChangeManagerPassword;
+    ['pro-mgr-cur-pass','pro-mgr-new-pass','pro-mgr-confirm-pass'].forEach(function(id){
+      var el=document.getElementById(id);
+      el.style.cssText='padding:13px;border-radius:13px;font-weight:700;font-size:14px;outline:none;width:100%';
+    });
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    setTimeout(function(){ proSetupManagerSettingsCard(); proLoadManagerSettings(); },600);
+  });
+</script>
 </head>
 <body class="min-h-screen pb-12 selection:bg-gold-500 selection:text-dark-950">
 
@@ -2347,7 +2478,7 @@
       return;
     }
     const pass = prompt("🛡️ Enter Manager Password:");
-    if (pass === MANAGER_PASSWORD) {
+    if (proCheckManagerPass(pass)) {
       isManagerLoggedIn = true;
       sessionStorage.setItem('sfbd_mgr_auth', 'true');
       updateManagerUIState();
@@ -2424,7 +2555,13 @@
     if (!val) return alert("Please paste your Gemini API Key first!");
     localStorage.setItem('sfbd_gemini_api_key', val);
     updateManagerUIState();
-    showToast("Gemini API Key saved securely in browser", "🤖");
+    if (typeof proSaveManagerSettings === 'function') {
+      proSaveManagerSettings({geminiApiKey: val})
+        .then(function(){ showToast("Gemini API Key Firebase-e save hoyeche", "🤖"); })
+        .catch(function(){ showToast("Key browser-e save, Firebase-e save hoi nai", "⚠️"); });
+    } else {
+      showToast("Gemini API Key saved securely in browser", "🤖");
+    }
   }
 
   function updateManagerBadges() {
@@ -3647,7 +3784,7 @@ Each object must follow this exact schema:
 
   function unlockCompanyField() {
     const pass = prompt("Enter Password to Edit Company Name:");
-    if (pass === "SFBD" || pass === MANAGER_PASSWORD) {
+    if (proCheckManagerPass(pass)) {
       const selectEl = document.getElementById('m-input-company');
       const addBtn = document.getElementById('m-add-comp-btn');
       const unlockBtn = document.getElementById('m-unlock-company-btn');
@@ -3667,7 +3804,7 @@ Each object must follow this exact schema:
     const selectEl = document.getElementById(selectId);
     const prevValue = selectEl ? selectEl.value : '';
     const pass = prompt("Enter Password to Add New Company:");
-    if (pass === "SFBD" || pass === MANAGER_PASSWORD) {
+    if (proCheckManagerPass(pass)) {
       const newComp = prompt("Enter New Company Name:");
       if (newComp && newComp.trim() !== '') {
         const registeredName = registerCompanyName(newComp.trim());
@@ -4405,7 +4542,7 @@ Each object must follow this exact schema:
 
   function promptRenewalPassword() {
     const pass = prompt("Enter Password for Renewal Review:");
-    if (pass === "SFBD" || pass === MANAGER_PASSWORD) switchMainTab('renewal');
+    if (proCheckManagerPass(pass)) switchMainTab('renewal');
     else alert("Access Denied.");
   }
 
@@ -4589,7 +4726,7 @@ Each object must follow this exact schema:
 
   function flagForRenewalWithPassword() {
     const pass = prompt("Enter Password to Flag for Renewal:");
-    if (pass === "SFBD" || pass === MANAGER_PASSWORD) {
+    if (proCheckManagerPass(pass)) {
       const emp = employees.find(e => String(e.qid) === String(activeEmployeeQid));
       if (!emp) return;
       const customFormattedNow = formatCustomDateTime(new Date());
@@ -4606,7 +4743,7 @@ Each object must follow this exact schema:
 
   function deleteEmployeeWithPassword() {
     const pass = prompt("Enter Password to Delete Employee Record:");
-    if (pass === "SFBD" || pass === MANAGER_PASSWORD) {
+    if (proCheckManagerPass(pass)) {
       const qid = activeEmployeeQid;
       if (!qid) return;
       employees = employees.filter(e => String(e.qid) !== String(qid));
@@ -4618,7 +4755,7 @@ Each object must follow this exact schema:
 
   function approveRenewalWithPassword(qid) {
     const pass = prompt("Enter Password to Approve Extension:");
-    if (pass === "SFBD" || pass === MANAGER_PASSWORD) {
+    if (proCheckManagerPass(pass)) {
       const emp = employees.find(e => String(e.qid) === String(qid));
       if (!emp) return;
       let curr = emp.rpExDate ? new Date(emp.rpExDate) : new Date();
@@ -4639,7 +4776,7 @@ Each object must follow this exact schema:
 
   function cancelRenewalWithPassword(qid) {
     const pass = prompt("Enter Password to Reject Renewal:");
-    if (pass === "SFBD" || pass === MANAGER_PASSWORD) {
+    if (proCheckManagerPass(pass)) {
       const emp = employees.find(e => String(e.qid) === String(qid));
       if (!emp) return;
       emp.qidStatus = ''; emp.renewStatus = ''; emp.inRenewalReview = false; emp.renewalRequestedDate = '';
@@ -4677,7 +4814,7 @@ Each object must follow this exact schema:
 
   function clearAllPaymentWithPassword() {
     const pass = prompt("Enter Password to Reset Ledger:");
-    if (pass === "SFBD" || pass === MANAGER_PASSWORD) {
+    if (proCheckManagerPass(pass)) {
       const emp = employees.find(e => String(e.qid) === String(activeEmployeeQid));
       emp.total = 0; emp.pay = 0; emp.due = 0;
       const customFormattedNow = formatCustomDateTime(new Date());

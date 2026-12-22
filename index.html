@@ -445,7 +445,8 @@
       +'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px 18px">'
       +'<button type="button" class="pro-scan-action-btn" onclick="proScanAction(\'checkin\')" style="padding:13px;border:0;border-radius:13px;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;font-weight:900;font-size:14px;cursor:pointer">Check-In</button>'
       +'<button type="button" class="pro-scan-action-btn" onclick="proScanAction(\'checkout\')" style="padding:13px;border:0;border-radius:13px;background:linear-gradient(135deg,#b91c1c,#ef4444);color:#fff;font-weight:900;font-size:14px;cursor:pointer">Check-Out</button>'
-      +'<button type="button" class="pro-scan-action-btn" onclick="proScanAction(\'profile\')" style="grid-column:1/-1;padding:12px;border-radius:13px;background:#0f2040;color:#fff;border:0;font-weight:900;font-size:14px;cursor:pointer">Main Profile View</button>'
+      +'<button type="button" class="pro-scan-action-btn" onclick="proScanAction(\'profile\')" style="padding:12px;border-radius:13px;background:#0f2040;color:#fff;border:0;font-weight:900;font-size:14px;cursor:pointer">Main Profile View</button>'
+      +'<button type="button" class="pro-scan-action-btn" onclick="proOpenQidUpdate(\''+emp.qid+'\')" style="padding:12px;border-radius:13px;background:linear-gradient(135deg,#7c3aed,#9333ea);color:#fff;border:0;font-weight:900;font-size:14px;cursor:pointer">QID Update</button>'
       +'</div></div>';
     document.getElementById('pro-scan-profile').classList.remove('hidden');
     document.getElementById('pro-scan-profile').scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -1092,6 +1093,181 @@
     if(proOcrTimer){ clearInterval(proOcrTimer); proOcrTimer=null; }
   }
 </script>
+
+<script id="pro-mobile-menu-qidupdate">
+  function proHeaderButtons(){
+    return [].slice.call(document.querySelectorAll('header button'));
+  }
+  function proClickHeaderButton(text){
+    var b=proHeaderButtons().find(function(x){return x.textContent.trim().toLowerCase().indexOf(text.toLowerCase())!==-1;});
+    if(b) b.click();
+  }
+  function proToggleMobileMenu(force){
+    var d=document.getElementById('pro-mobile-drawer');
+    if(!d) return;
+    var open=(typeof force==='boolean')?force:d.classList.contains('hidden');
+    d.classList.toggle('hidden',!open);
+  }
+  function proSetupMobileMenu(){
+    if(document.getElementById('pro-mobile-menu-btn')) return;
+    var license=document.getElementById('licenseExpiryCard');
+    if(!license) return;
+    var wrap=license.parentNode;
+    wrap.id='pro-header-actions';
+    var qr=document.createElement('button');
+    qr.type='button'; qr.id='pro-header-qr-btn'; qr.title='Scan ID';
+    qr.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>';
+    qr.style.cssText='display:none;align-items:center;justify-content:center;width:46px;height:46px;border-radius:14px;border:0;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;cursor:pointer;box-shadow:0 8px 18px rgba(37,99,235,.35)';
+    qr.onclick=function(){ if(typeof proOpenScanner==='function') proOpenScanner(); };
+    license.parentNode.insertBefore(qr,license.nextSibling);
+    var burger=document.createElement('button');
+    burger.type='button'; burger.id='pro-mobile-menu-btn'; burger.title='Menu';
+    burger.innerHTML='<span style="display:block;width:22px;height:3px;background:#0f2040;border-radius:99px;margin:4px auto"></span><span style="display:block;width:22px;height:3px;background:#0f2040;border-radius:99px;margin:4px auto"></span><span style="display:block;width:22px;height:3px;background:#0f2040;border-radius:99px;margin:4px auto"></span>';
+    burger.style.cssText='display:none;width:46px;height:46px;border-radius:14px;border:1.5px solid #cbd5e1;background:#fff;cursor:pointer';
+    burger.onclick=function(){ proToggleMobileMenu(); };
+    wrap.appendChild(burger);
+    var drawer=document.createElement('div');
+    drawer.id='pro-mobile-drawer';
+    drawer.className='hidden';
+    drawer.style.cssText='position:fixed;top:0;right:0;z-index:9998;width:min(300px,86vw);height:100dvh;background:#fff;box-shadow:-18px 0 50px rgba(15,23,42,.25);padding:20px;overflow-y:auto';
+    var item=function(label,fn,color){
+      return '<button type="button" data-menu="'+label+'" style="display:block;width:100%;text-align:left;padding:15px 16px;margin-bottom:10px;border-radius:14px;border:1.5px solid #e8edf5;background:'+(color||'#f8fafc')+';color:#0f2040;font-weight:900;font-size:15px;cursor:pointer">'+label+'</button>';
+    };
+    drawer.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">'
+      +'<div style="font-size:19px;font-weight:900;color:#0f2040">Menu</div>'
+      +'<button type="button" id="pro-drawer-close" style="width:40px;height:40px;border-radius:12px;border:0;background:#fee2e2;color:#b91c1c;font-weight:900;font-size:17px;cursor:pointer">✕</button></div>'
+      +item('Scan ID','scan','#dbeafe')+item('QID Update','qidupdate','#ede9fe')
+      +item('Add Staff','add')+item('Manager','manager')+item('Sync','sync')
+      +item('Dark / Light','dark')+item('App Install','install')+item('Logout','logout','#fee2e2');
+    document.body.appendChild(drawer);
+    document.getElementById('pro-drawer-close').onclick=function(){ proToggleMobileMenu(false); };
+    drawer.querySelectorAll('[data-menu]').forEach(function(b){
+      b.onclick=function(){
+        proToggleMobileMenu(false);
+        var label=b.dataset.menu;
+        if(label==='Scan ID'){ if(typeof proOpenScanner==='function') proOpenScanner(); }
+        else if(label==='QID Update'){ proOpenQidUpdate(''); }
+        else if(label==='Add Staff') proClickHeaderButton('ADD STAFF');
+        else if(label==='Manager') proClickHeaderButton('Manager');
+        else if(label==='Sync') proClickHeaderButton('Sync');
+        else if(label==='Dark / Light') proClickHeaderButton('Dark')||proClickHeaderButton('Light');
+        else if(label==='App Install') proClickHeaderButton('App Install');
+        else if(label==='Logout') proClickHeaderButton('Logout');
+      };
+    });
+  }
+  document.addEventListener('DOMContentLoaded',function(){ setTimeout(proSetupMobileMenu,300); });
+
+  var proQidUpdateEmp=null, proQidFront=null, proQidBack=null;
+  function proOpenQidUpdate(qid){
+    if(typeof proCloseScanner==='function') proCloseScanner();
+    var old=document.getElementById('pro-qid-update-modal'); if(old) old.remove();
+    proQidFront=null; proQidBack=null; proQidUpdateEmp=null;
+    var box=document.createElement('div');
+    box.id='pro-qid-update-modal';
+    box.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.72);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow-y:auto';
+    box.innerHTML='<div style="background:#fff;width:min(560px,100%);border-radius:22px;padding:20px;box-shadow:0 28px 70px rgba(0,0,0,.35)">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:20px;font-weight:900;color:#0f2040">QID Update</h3>'
+      +'<button type="button" id="pro-qu-close" style="width:40px;height:40px;border-radius:12px;border:0;background:#fee2e2;color:#b91c1c;font-weight:900;cursor:pointer">✕</button></div>'
+      +'<p style="font-size:13px;font-weight:700;color:#64748b;margin:8px 0 14px">QID number dao ba scan koro, tarpor ID-r front side ar back side photo nao. Photo auto crop + clear hoye PDF hoye profile-e upload hobe.</p>'
+      +'<div style="display:flex;gap:8px"><input id="pro-qu-qid" type="text" inputmode="numeric" placeholder="QID Number" value="'+(qid||'')+'" style="flex:1;padding:13px;border-radius:13px;border:1.5px solid #cbd5e1;font-weight:800;font-size:15px;outline:none">'
+      +'<button type="button" id="pro-qu-find" style="padding:13px 18px;border-radius:13px;border:0;background:#0f2040;color:#fff;font-weight:900;cursor:pointer">Khujo</button></div>'
+      +'<div id="pro-qu-emp" style="margin-top:12px"></div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px">'
+      +'<label style="display:block;padding:16px;border:2px dashed #93c5fd;border-radius:16px;background:#eff6ff;text-align:center;font-weight:900;color:#1d4ed8;cursor:pointer">Front Side Photo<input id="pro-qu-front" type="file" accept="image/*" capture="environment" style="display:none"><div id="pro-qu-front-prev" style="margin-top:10px"></div></label>'
+      +'<label style="display:block;padding:16px;border:2px dashed #c4b5fd;border-radius:16px;background:#f5f3ff;text-align:center;font-weight:900;color:#7c3aed;cursor:pointer">Back Side Photo<input id="pro-qu-back" type="file" accept="image/*" capture="environment" style="display:none"><div id="pro-qu-back-prev" style="margin-top:10px"></div></label>'
+      +'</div>'
+      +'<div id="pro-qu-msg" style="margin-top:14px;font-weight:800;font-size:13.5px"></div>'
+      +'<button type="button" id="pro-qu-upload" style="width:100%;margin-top:14px;padding:15px;border-radius:15px;border:0;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;font-weight:900;font-size:15px;cursor:pointer">PDF Baniye Upload Koro</button>'
+      +'</div>';
+    document.body.appendChild(box);
+    document.getElementById('pro-qu-close').onclick=function(){ box.remove(); };
+    var find=function(){
+      var v=String(document.getElementById('pro-qu-qid').value||'').replace(/\D/g,'');
+      proQidUpdateEmp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===v;})||null;
+      var el=document.getElementById('pro-qu-emp');
+      el.innerHTML=proQidUpdateEmp
+        ? '<div style="padding:14px;border-radius:14px;background:#f0fdf4;border:1.5px solid #86efac"><div style="font-weight:900;color:#14532d;font-size:16px">'+proQidUpdateEmp.name+'</div><div style="font-weight:700;color:#475569;font-size:13px">QID: '+proQidUpdateEmp.qid+' • '+(proQidUpdateEmp.company||'—')+'</div></div>'
+        : '<div style="padding:14px;border-radius:14px;background:#fef2f2;border:1.5px solid #fca5a5;font-weight:900;color:#991b1b">Ei QID system-e nai.</div>';
+    };
+    document.getElementById('pro-qu-find').onclick=find;
+    if(qid) find();
+    var handle=function(inputId,prevId,side){
+      document.getElementById(inputId).onchange=async function(ev){
+        var file=ev.target.files&&ev.target.files[0]; if(!file) return;
+        var dataUrl=await proCropEnhanceCard(file);
+        if(side==='front') proQidFront=dataUrl; else proQidBack=dataUrl;
+        document.getElementById(prevId).innerHTML='<img src="'+dataUrl+'" style="width:100%;border-radius:12px;border:1.5px solid #e2e8f0">';
+      };
+    };
+    handle('pro-qu-front','pro-qu-front-prev','front');
+    handle('pro-qu-back','pro-qu-back-prev','back');
+    document.getElementById('pro-qu-upload').onclick=proUploadQidPdf;
+  }
+  function proCropEnhanceCard(file){
+    return new Promise(function(resolve,reject){
+      var img=new Image();
+      img.onload=function(){
+        var ratio=1.586, w=img.naturalWidth, h=img.naturalHeight;
+        var cropW=w, cropH=w/ratio;
+        if(cropH>h){ cropH=h; cropW=h*ratio; }
+        var x=(w-cropW)/2, y=(h-cropH)/2;
+        var canvas=document.createElement('canvas');
+        canvas.width=1200; canvas.height=Math.round(1200/ratio);
+        var ctx=canvas.getContext('2d');
+        ctx.filter='contrast(1.18) brightness(1.06) saturate(1.08)';
+        ctx.drawImage(img,x,y,cropW,cropH,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL('image/jpeg',0.92));
+      };
+      img.onerror=reject;
+      img.src=URL.createObjectURL(file);
+    });
+  }
+  async function proUploadQidPdf(){
+    var msg=document.getElementById('pro-qu-msg');
+    var btn=document.getElementById('pro-qu-upload');
+    if(!proQidUpdateEmp){ msg.style.color='#b91c1c'; msg.textContent='Age QID diye staff khujo.'; return; }
+    if(!proQidFront && !proQidBack){ msg.style.color='#b91c1c'; msg.textContent='Front ba Back side-er photo nao.'; return; }
+    btn.disabled=true; btn.textContent='PDF banano hocche...';
+    try{
+      if(typeof window.jspdf==='undefined'){
+        await new Promise(function(resolve,reject){
+          var sc=document.createElement('script');
+          sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+          sc.onload=resolve; sc.onerror=reject; document.head.appendChild(sc);
+        });
+      }
+      var pdf=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[86,54]});
+      var first=true;
+      [proQidFront,proQidBack].forEach(function(img){
+        if(!img) return;
+        if(!first) pdf.addPage([86,54],'landscape');
+        pdf.addImage(img,'JPEG',0,0,86,54);
+        first=false;
+      });
+      var pdfData=pdf.output('datauristring');
+      proQidUpdateEmp.qidCardUrl=pdfData;
+      await postToSheet('addOrUpdate',{employee:proQidUpdateEmp,files:{qidCard:{data:pdfData}}});
+      msg.style.color='#15803d';
+      msg.textContent='SUCCESS: QID PDF profile-e upload hoyeche — '+proQidUpdateEmp.name;
+      if(typeof showToast==='function') showToast('QID Update SUCCESS','✅');
+      btn.textContent='Upload Hoyeche ✓';
+    }catch(e){
+      msg.style.color='#b91c1c';
+      msg.textContent='SAVE HOI NAI (RED): Upload hoy nai. Internet check kore abar try koro.';
+      btn.disabled=false; btn.textContent='PDF Baniye Upload Koro';
+    }
+  }
+</script>
+<style id="pro-mobile-header-style">
+  @media(max-width:768px){
+    #pro-header-actions{justify-content:flex-end!important;flex-wrap:nowrap!important}
+    #pro-header-actions>button:not(#pro-mobile-menu-btn):not(#pro-header-qr-btn){display:none!important}
+    #pro-mobile-menu-btn{display:block!important}
+    #pro-header-qr-btn{display:inline-flex!important}
+    #licenseExpiryCard{margin-right:auto}
+  }
+</style>
 </head>
 <body class="min-h-screen pb-12 selection:bg-gold-500 selection:text-dark-950">
 

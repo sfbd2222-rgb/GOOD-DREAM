@@ -1209,7 +1209,7 @@
       var img=new Image();
       img.onload=function(){
         var ratio=1.586, w=img.naturalWidth, h=img.naturalHeight;
-        var cropW=w, cropH=w/ratio;
+        var cropW=w*0.96, cropH=cropW/ratio;
         if(cropH>h){ cropH=h; cropW=h*ratio; }
         var x=(w-cropW)/2, y=(h-cropH)/2;
         var canvas=document.createElement('canvas');
@@ -1237,14 +1237,11 @@
           sc.onload=resolve; sc.onerror=reject; document.head.appendChild(sc);
         });
       }
-      var pdf=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[86,54]});
-      var first=true;
-      [proQidFront,proQidBack].forEach(function(img){
-        if(!img) return;
-        if(!first) pdf.addPage([86,54],'landscape');
-        pdf.addImage(img,'JPEG',0,0,86,54);
-        first=false;
-      });
+      var pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+      pdf.setFontSize(13); pdf.setFont('helvetica','bold');
+      pdf.text('QID Card - '+(proQidUpdateEmp.name||''),105,14,{align:'center'});
+      if(proQidFront) pdf.addImage(proQidFront,'JPEG',15,20,180,113.5);
+      if(proQidBack) pdf.addImage(proQidBack,'JPEG',15,142,180,113.5);
       var pdfData=pdf.output('datauristring');
       proQidUpdateEmp.qidCardUrl=pdfData;
       await postToSheet('addOrUpdate',{employee:proQidUpdateEmp,files:{qidCard:{data:pdfData}}});

@@ -1207,7 +1207,9 @@
   function proCropEnhanceCard(file){
     return new Promise(function(resolve,reject){
       var img=new Image();
-      img.onload=function(){
+      img.onload=async function(){
+        try{ resolve(await proOpenCvCropCard(img)); }
+        catch(cvErr){
         try{ resolve(proDetectAndWarpCard(img)); }
         catch(e){
           var canvas=document.createElement('canvas');
@@ -1216,6 +1218,7 @@
           ctx.filter='contrast(1.18) brightness(1.06)';
           ctx.drawImage(img,0,0,canvas.width,canvas.height);
           resolve(canvas.toDataURL('image/jpeg',0.92));
+        }
         }
       };
       img.onerror=reject;
@@ -1287,8 +1290,8 @@
     var pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
     pdf.setFontSize(13); pdf.setFont('helvetica','bold');
     pdf.text('QID Card - '+(proQidUpdateEmp.name||''),105,14,{align:'center'});
-    if(proQidFront) pdf.addImage(proQidFront,'JPEG',15,20,180,113.5);
-    if(proQidBack) pdf.addImage(proQidBack,'JPEG',15,142,180,113.5);
+    if(proQidFront) pdf.addImage(proQidFront,'JPEG',62,35,86,54);
+    if(proQidBack) pdf.addImage(proQidBack,'JPEG',62,105,86,54);
     return pdf.output('datauristring');
   }
   async function proPreviewQidPdf(){
@@ -1349,6 +1352,98 @@
     #licenseExpiryCard{margin-right:auto}
   }
 </style>
+
+<script id="pro-opencv-qid">
+  var proCvLoading=null;
+  function proLoadOpenCv(){
+    if(typeof cv!=='undefined' && cv.Mat) return Promise.resolve(true);
+    if(proCvLoading) return proCvLoading;
+    proCvLoading=new Promise(function(resolve){
+      var sc=document.createElement('script');
+      sc.src='https://docs.opencv.org/4.8.0/opencv.js';
+      sc.async=true;
+      sc.onload=function(){
+        var tries=0;
+        var timer=setInterval(function(){
+          tries++;
+          if(typeof cv!=='undefined' && cv.Mat){ clearInterval(timer); resolve(true); }
+          else if(tries>80){ clearInterval(timer); resolve(false); }
+        },250);
+      };
+      sc.onerror=function(){ resolve(false); };
+      document.head.appendChild(sc);
+    });
+    return proCvLoading;
+  }
+  function proOrderCorners(pts){
+    var tl=pts[0],tr=pts[0],br=pts[0],bl=pts[0];
+    pts.forEach(function(pt){
+      if(pt.x+pt.y<tl.x+tl.y) tl=pt;
+      if(pt.x-pt.y>tr.x-tr.y) tr=pt;
+      if(pt.x+pt.y>br.x+br.y) br=pt;
+      if(pt.x-pt.y<bl.x-bl.y) bl=pt;
+    });
+    return [tl,tr,br,bl];
+  }
+  async function proOpenCvCropCard(img){
+    var ok=await proLoadOpenCv();
+    if(!ok) throw new Error('opencv load failed');
+    var maxW=1400, scale=Math.min(1,maxW/img.naturalWidth);
+    var w=Math.round(img.naturalWidth*scale), h=Math.round(img.naturalHeight*scale);
+    var canvas=document.createElement('canvas'); canvas.width=w; canvas.height=h;
+    canvas.getContext('2d').drawImage(img,0,0,w,h);
+    var src=cv.imread(canvas);
+    var gray=new cv.Mat(), blur=new cv.Mat(), edges=new cv.Mat();
+    var contours=new cv.MatVector(), hierarchy=new cv.Mat();
+    try{
+      cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);
+      cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);
+      cv.Canny(blur,edges,50,150);
+      var kernel=cv.getStructuringElement(cv.MORPH_RECT,new cv.Size(5,5));
+      cv.dilate(edges,edges,kernel); kernel.delete();
+      cv.findContours(edges,contours,hierarchy,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE);
+      var best=null,bestArea=0;
+      for(var i=0;i<contours.size();i++){
+        var cnt=contours.get(i);
+        var area=cv.contourArea(cnt);
+        if(area>bestArea && area>w*h*0.08){
+          var peri=cv.arcLength(cnt,true);
+          var approx=new cv.Mat();
+          cv.approxPolyDP(cnt,approx,0.02*peri,true);
+          if(approx.rows===4){ best=approx; bestArea=area; }
+          else approx.delete();
+        }
+        cnt.delete();
+      }
+      if(!best) throw new Error('card contour not found');
+      var pts=[];
+      for(var j=0;j<4;j++) pts.push({x:best.intPtr(j,0)[0],y:best.intPtr(j,0)[1]});
+      best.delete();
+      var ordered=proOrderCorners(pts);
+      // Qatar QID asol size 86x54mm, 300dpi-te 1016x638
+      var outW=1016,outH=638;
+      var srcTri=cv.matFromArray(4,1,cv.CV_32FC2,[
+        ordered[0].x,ordered[0].y, ordered[1].x,ordered[1].y,
+        ordered[2].x,ordered[2].y, ordered[3].x,ordered[3].y
+      ]);
+      var dstTri=cv.matFromArray(4,1,cv.CV_32FC2,[0,0,outW,0,outW,outH,0,outH]);
+      var M=cv.getPerspectiveTransform(srcTri,dstTri);
+      var dst=new cv.Mat();
+      cv.warpPerspective(src,dst,M,new cv.Size(outW,outH));
+      // clear/enhance
+      var rgb=new cv.Mat();
+      cv.cvtColor(dst,rgb,cv.COLOR_RGBA2RGB);
+      rgb.convertTo(rgb,-1,1.14,8);
+      var outCanvas=document.createElement('canvas');
+      cv.imshow(outCanvas,rgb);
+      srcTri.delete(); dstTri.delete(); M.delete(); dst.delete(); rgb.delete();
+      return outCanvas.toDataURL('image/jpeg',0.94);
+    }finally{
+      src.delete(); gray.delete(); blur.delete(); edges.delete();
+      contours.delete(); hierarchy.delete();
+    }
+  }
+</script>
 </head>
 <body class="min-h-screen pb-12 selection:bg-gold-500 selection:text-dark-950">
 

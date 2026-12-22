@@ -952,6 +952,7 @@
       return '<tr style="border-bottom:1px solid #e8edf5;cursor:pointer;'+(isRed?'background:#fee2e2':'')+'" onclick="openEmployeeModal(\''+e.qid+'\')">'
         +'<td style="padding:12px;font-weight:800">'+(i+1)+'</td>'
         +'<td style="padding:12px;font-weight:900;color:'+(isRed?'#b91c1c':'#0f172a')+'">'+esc(e.name)+(isRed?' <span style="color:#dc2626;font-size:11px">RED</span>':'')+'</td>'
+        +'<td style="padding:12px;font-weight:700;color:#334155">'+esc(e.company)+'</td>'
         +'<td style="padding:12px" onclick="event.stopPropagation()"><input type="date" class="pro-inline-date" value="'+esc(e.commingDate||'')+'" onchange="proInlineSave(\''+e.qid+'\',\'commingDate\',this.value,this)"></td>'
         +'<td style="padding:12px" onclick="event.stopPropagation()"><input type="text" class="pro-inline-note" placeholder="Add note..." value="'+String(e.note||'').replace(/"/g,'&quot;')+'" onchange="proInlineSave(\''+e.qid+'\',\'note\',this.value,this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}"></td>'
         +'<td style="padding:12px;white-space:nowrap">'+phones+'</td>'
@@ -962,7 +963,7 @@
     grid.innerHTML='<div class="gold-glass rounded-xl overflow-hidden border border-slate-800 shadow-2xl"><div style="overflow-x:auto">'
       +'<table style="width:100%;border-collapse:collapse;min-width:760px;text-align:left">'
       +'<thead><tr style="background:#0f2040;color:#facc15;font-size:11px;text-transform:uppercase;letter-spacing:.06em">'
-      +'<th style="padding:12px">#</th><th style="padding:12px">Name</th><th style="padding:12px">Coming Date</th>'
+      +'<th style="padding:12px">#</th><th style="padding:12px">Name</th><th style="padding:12px">Company</th><th style="padding:12px">Coming Date</th>'
       +'<th style="padding:12px">Note</th><th style="padding:12px">Mobile Number</th><th style="padding:12px">Check-In Date</th>'
       +(proRemindMode==='checkout'?'<th style="padding:12px">Check-Out Date</th>':'')
       +'</tr></thead><tbody>'+rows+'</tbody></table></div></div>';

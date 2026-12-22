@@ -385,11 +385,12 @@
     proScanner.start({facingMode:'environment'},{fps:10,qrbox:{width:280,height:160}},
       function(text){ proHandleScan(text); },
       function(){}
-    ).catch(function(){
+    ).then(function(){ if(typeof proStartQidOcr==='function') proStartQidOcr(); }).catch(function(){
       proScanShow('Camera khula jay nai. Browser-e camera permission dao, ba niche QID number likho.',false);
     });
   }
   async function proCloseScanner(){
+    if(typeof proStopQidOcr==='function') proStopQidOcr();
     document.getElementById('scanModal').classList.add('hidden');
     if(proScanner){ try{ await proScanner.stop(); }catch(e){} }
   }
@@ -513,6 +514,7 @@
     var emp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===m[0];});
     if(!emp){ proScanShow('QID '+m[0]+' system-e nai. Age Add Staff diye jog koro.',false); return; }
     proScanBusy=true;
+    if(typeof proStopQidOcr==='function') proStopQidOcr();
     if(typeof proBeep==='function') proBeep(1);
     if(proScanner){ proScanner.stop().catch(function(){}); }
     var reader=document.getElementById('pro-scan-reader');
@@ -931,6 +933,11 @@
     var list=(typeof employees!=='undefined'?employees:[]).filter(function(e){
       return proRemindMode==='checkout' ? !!e.checkOutAt : (e.checkInAt&&!e.checkOutAt);
     });
+    var qEl=document.getElementById('pro-remind-search');
+    var q=qEl?String(qEl.value||'').trim().toLowerCase():'';
+    if(q) list=list.filter(function(e){
+      return [e.name,e.qid,e.company,e.phone,e.note,e.commingDate,e.checkInAt,e.checkOutAt].join(' ').toLowerCase().indexOf(q)!==-1;
+    });
     list.sort(function(a,b){return String(proRemindMode==='checkout'?b.checkOutAt:a.checkInAt).localeCompare(String(proRemindMode==='checkout'?a.checkOutAt:b.checkInAt));});
     ['checkin','checkout'].forEach(function(k){
       var b=document.getElementById('pro-remind-mode-'+k); if(!b) return;
@@ -1037,6 +1044,52 @@
         };
       });
     }
+  }
+</script>
+
+<script id="pro-qid-ocr">
+  var proOcrTimer=null, proOcrBusy=false, proOcrLoading=false;
+  function proLoadOcr(){
+    if(typeof Tesseract!=='undefined') return Promise.resolve(true);
+    if(proOcrLoading) return Promise.resolve(false);
+    proOcrLoading=true;
+    return new Promise(function(resolve){
+      var sc=document.createElement('script');
+      sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      sc.onload=function(){ proOcrLoading=false; resolve(true); };
+      sc.onerror=function(){ proOcrLoading=false; resolve(false); };
+      document.head.appendChild(sc);
+    });
+  }
+  function proStartQidOcr(){
+    proStopQidOcr();
+    proLoadOcr();
+    proOcrTimer=setInterval(async function(){
+      if(proOcrBusy || proScanBusy) return;
+      var modal=document.getElementById('scanModal');
+      if(!modal || modal.classList.contains('hidden')) return;
+      var video=document.querySelector('#pro-scan-reader video');
+      if(!video || !video.videoWidth) return;
+      if(typeof Tesseract==='undefined'){ proLoadOcr(); return; }
+      proOcrBusy=true;
+      try{
+        var canvas=document.createElement('canvas');
+        canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+        canvas.getContext('2d').drawImage(video,0,0);
+        var result=await Tesseract.recognize(canvas,'eng',{tessedit_char_whitelist:'0123456789'});
+        var text=(result&&result.data&&result.data.text)||'';
+        var digits=text.replace(/[^0-9]/g,' ');
+        var matches=digits.match(/[23]\d{10}/g)||[];
+        for(var i=0;i<matches.length;i++){
+          var emp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===matches[i];});
+          if(emp){ proStopQidOcr(); proHandleScan(matches[i]); break; }
+        }
+      }catch(e){}
+      proOcrBusy=false;
+    },2800);
+  }
+  function proStopQidOcr(){
+    if(proOcrTimer){ clearInterval(proOcrTimer); proOcrTimer=null; }
   }
 </script>
 </head>
@@ -1221,7 +1274,7 @@
 
       <div class="flex items-center gap-2 flex-1 max-w-xl">
         <div class="relative flex-1">
-          <input type="text" id="searchInput" oninput="toggleClearSearchBtn(); renderApp()" placeholder="Search Name, QID, Phone, Note, Company..." 
+          <input type="text" id="searchInput" oninput="window.proDirPage=1; toggleClearSearchBtn(); renderApp()" placeholder="Search Name, QID, Phone, Note, Company..." 
                  class="w-full pl-9 pr-9 py-2.5 rounded-xl bg-dark-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-gold-500 transition shadow-inner">
           <span class="absolute left-3 top-3 text-slate-500 text-xs">🔍</span>
           <button id="clearSearchBtn" onclick="clearSearchBox()" class="absolute right-2.5 top-2 text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded bg-slate-800 hidden font-bold" title="Clear Search">✕</button>
@@ -1263,6 +1316,7 @@
       </div>
 
       <div id="employeeContainer"></div>
+      <div id="pro-directory-pager"></div>
     </section>
 
     <!-- COMING LIST TAB -->
@@ -1347,6 +1401,9 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
             <button type="button" id="pro-remind-mode-checkin" onclick="proSetRemindMode('checkin')" style="padding:10px 18px;border-radius:12px;border:0;font-weight:900;cursor:pointer">Check-In List</button>
             <button type="button" id="pro-remind-mode-checkout" onclick="proSetRemindMode('checkout')" style="padding:10px 18px;border-radius:12px;border:0;font-weight:900;cursor:pointer">Check-Out List</button>
+          </div>
+          <div style="margin-top:14px">
+            <input type="text" id="pro-remind-search" placeholder="Search Name, QID, Company, Mobile, Note..." oninput="proRenderRemind()" style="width:100%;padding:13px 16px;border-radius:14px;border:1.5px solid #cbd5e1;font-weight:700;font-size:14px;outline:none">
           </div>
           <div id="pro-remind-summary" style="margin-top:12px;font-weight:800;color:#334155"></div>
           <div id="pro-remind-grid" style="margin-top:12px"></div>
@@ -3582,17 +3639,49 @@ Each object must follow this exact schema:
     `;
   }
 
+  window.proDirPage = window.proDirPage || 1;
+  window.proDirPerPage = 40;
+  function proDirGoPage(page) {
+    window.proDirPage = page;
+    renderDirectory();
+    const sec = document.getElementById('sec-directory');
+    if (sec) sec.scrollIntoView({behavior:'smooth',block:'start'});
+  }
   function renderDirectory() {
     const list = getFilteredAndSortedEmployees();
     const container = document.getElementById('employeeContainer');
-    document.getElementById('showing-count-text').textContent = `Showing ${list.length} of ${employees.length}`;
+    const perPage = window.proDirPerPage || 40;
+    const totalPages = Math.max(1, Math.ceil(list.length / perPage));
+    if (window.proDirPage > totalPages) window.proDirPage = totalPages;
+    if (window.proDirPage < 1) window.proDirPage = 1;
+    const start = (window.proDirPage - 1) * perPage;
+    const pageList = list.slice(start, start + perPage);
+    document.getElementById('showing-count-text').textContent =
+      list.length ? `Showing ${start + 1}-${start + pageList.length} of ${list.length} (Page ${window.proDirPage}/${totalPages})` : `Showing 0 of ${employees.length}`;
 
     if (viewMode === 'table') {
-      container.innerHTML = renderTableHTML(list);
+      container.innerHTML = renderTableHTML(pageList);
     } else {
       container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${
-        list.length ? list.map(e => renderCardHTML(e)).join('') : `<div class="col-span-full gold-glass p-8 text-center text-slate-400">No records found.</div>`
+        pageList.length ? pageList.map(e => renderCardHTML(e)).join('') : `<div class="col-span-full gold-glass p-8 text-center text-slate-400">No records found.</div>`
       }</div>`;
+    }
+    const pager = document.getElementById('pro-directory-pager');
+    if (pager) {
+      if (totalPages <= 1) { pager.innerHTML = ''; }
+      else {
+        const cur = window.proDirPage;
+        const btn = (label, page, active, disabled) =>
+          `<button type="button" ${disabled ? 'disabled' : ''} onclick="proDirGoPage(${page})" style="min-width:42px;padding:10px 13px;border-radius:12px;border:${active ? '0' : '1.5px solid #cbd5e1'};background:${active ? 'linear-gradient(135deg,#ca8a04,#d4af37)' : '#fff'};color:${active ? '#0b1220' : '#0f2040'};font-weight:900;cursor:${disabled ? 'default' : 'pointer'};opacity:${disabled ? '.45' : '1'}">${label}</button>`;
+        let pages = '';
+        const from = Math.max(1, cur - 2), to = Math.min(totalPages, cur + 2);
+        if (from > 1) pages += btn('1', 1, false, false) + '<span style="font-weight:900;color:#64748b">…</span>';
+        for (let i = from; i <= to; i++) pages += btn(String(i), i, i === cur, false);
+        if (to < totalPages) pages += '<span style="font-weight:900;color:#64748b">…</span>' + btn(String(totalPages), totalPages, false, false);
+        pager.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:16px">
+          ${btn('← Prev', cur - 1, false, cur <= 1)}${pages}${btn('Next →', cur + 1, false, cur >= totalPages)}
+        </div>`;
+      }
     }
   }
 
@@ -4388,14 +4477,9 @@ Each object must follow this exact schema:
       <div class="flex items-start justify-between">
         <div>
           <h3 class="font-black text-lg" style="color:#0f2040">ID Barcode Scan</h3>
-          <p class="text-[12.5px] font-semibold" style="color:#64748b">Age kaj select koro, tarpor ID-r pichoner barcode camera-r shamne dharo.</p>
+          <p class="text-[12.5px] font-semibold" style="color:#64748b">ID-r pichoner barcode camera-r shamne dharo. Scan hole profile ashbe, tarpor ki korba select koro.</p>
         </div>
         <button onclick="proCloseScanner()" class="w-9 h-9 rounded-xl font-black" style="background:#fee2e2;color:#b91c1c;border:1.5px solid #fca5a5">✕</button>
-      </div>
-      <div class="grid grid-cols-3 gap-2" id="pro-scan-modes">
-        <button type="button" data-mode="checkin" onclick="proSetScanMode('checkin')" class="pro-scan-mode px-2 py-3 rounded-xl font-black text-[12.5px]">Check-In</button>
-        <button type="button" data-mode="checkout" onclick="proSetScanMode('checkout')" class="pro-scan-mode px-2 py-3 rounded-xl font-black text-[12.5px]">Check-Out</button>
-        <button type="button" data-mode="payment" onclick="proSetScanMode('payment')" class="pro-scan-mode px-2 py-3 rounded-xl font-black text-[12.5px]">Payment</button>
       </div>
       <div id="pro-scan-reader" class="rounded-2xl overflow-hidden" style="background:#0b1220;min-height:240px"></div>
       <div id="pro-scan-profile" class="hidden"></div>

@@ -1636,11 +1636,27 @@
         canvas.width=viewport.width; canvas.height=viewport.height;
         await page.render({canvasContext:canvas.getContext('2d'),viewport:viewport}).promise;
         var img=canvas.toDataURL('image/jpeg',0.9);
+        // Name na mille QID number pore khujo (QID vul nai)
+        if(!emp){
+          status.textContent='Page '+i+'/'+pdf.numPages+': QID number pora hocche...';
+          try{
+            if(typeof proLoadOcr==='function') await proLoadOcr();
+            if(typeof Tesseract!=='undefined'){
+              var ocr=await Tesseract.recognize(canvas,'eng',{tessedit_char_whitelist:'0123456789'});
+              var digits=((ocr&&ocr.data&&ocr.data.text)||'').replace(/[^0-9]/g,' ');
+              var qids=digits.match(/[23]\d{10}/g)||[];
+              for(var qi=0;qi<qids.length && !emp;qi++){
+                emp=emps.find(function(e){ return String(e.qid)===qids[qi]; });
+              }
+              if(!emp && qids.length) text='QID '+qids[0];
+            }
+          }catch(ocrErr){}
+        }
         proBulkItems.push({
           page:i, emp:emp||null, img:img,
           title:emp?emp.name:(text.trim().slice(0,60)||('Page '+i)),
           status:emp?'ready':'failed',
-          reason:emp?'System-e ache':'Name system-e pawa jay nai'
+          reason:emp?'QID system-e ache':'QID system-e pawa jay nai / pora jay nai'
         });
       }
       var ready=proBulkItems.filter(function(x){return x.status==='ready';}).length;

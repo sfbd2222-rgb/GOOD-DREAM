@@ -1136,7 +1136,7 @@
     drawer.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">'
       +'<div style="font-size:19px;font-weight:900;color:#0f2040">Menu</div>'
       +'<button type="button" id="pro-drawer-close" style="width:40px;height:40px;border-radius:12px;border:0;background:#fee2e2;color:#b91c1c;font-weight:900;font-size:17px;cursor:pointer">✕</button></div>'
-      +item('Scan ID','scan','#dbeafe')+item('QID Update','qidupdate','#ede9fe')
+      +item('Scan ID','scan','#dbeafe')+item('QID Update','qidupdate','#ede9fe')+item('Bulk QID Update','bulk','#dcfce7')
       +item('Add Staff','add')+item('Manager','manager')+item('Sync','sync')
       +item('Dark / Light','dark')+item('App Install','install')+item('Logout','logout','#fee2e2');
     document.body.appendChild(drawer);
@@ -1147,6 +1147,7 @@
         var label=b.dataset.menu;
         if(label==='Scan ID'){ if(typeof proOpenScanner==='function') proOpenScanner(); }
         else if(label==='QID Update'){ proOpenQidUpdate(''); }
+        else if(label==='Bulk QID Update'){ proOpenBulkQid(); }
         else if(label==='Add Staff') proClickHeaderButton('ADD STAFF');
         else if(label==='Manager') proClickHeaderButton('Manager');
         else if(label==='Sync') proClickHeaderButton('Sync');
@@ -1483,7 +1484,7 @@
   body:not(.pro-light) #pro-mobile-drawer [data-menu]{background:#16213a!important;color:#f1f5f9!important;border-color:#2a3a5c!important}
   body:not(.pro-light) #pro-mobile-menu-btn{background:#16213a!important;border-color:#334155!important}
   body:not(.pro-light) #pro-mobile-menu-btn span{background:#facc15!important}
-  body:not(.pro-light) #pro-qid-update-modal>div{background:#0e1626!important;color:#f1f5f9!important}
+  body:not(.pro-light) #pro-qid-update-modal>div,body:not(.pro-light) #pro-bulk-card{background:#0e1626!important;color:#f1f5f9!important}
   body:not(.pro-light) #pro-qid-update-modal h3{color:#f8fafc!important}
   body:not(.pro-light) #pro-qid-update-modal p{color:#a8b6cc!important}
   body:not(.pro-light) #pro-directory-pager button{background:#16213a!important;color:#f1f5f9!important;border-color:#334155!important}
@@ -1574,6 +1575,138 @@
   document.addEventListener('DOMContentLoaded',function(){
     setTimeout(function(){ proSetupManagerSettingsCard(); proLoadManagerSettings(); },600);
   });
+</script>
+
+<script id="pro-bulk-qid">
+  var proBulkItems=[];
+  function proNormName(t){ return String(t||'').toUpperCase().replace(/[^A-Z ]/g,' ').replace(/\s+/g,' ').trim(); }
+  function proOpenBulkQid(){
+    var old=document.getElementById('pro-bulk-modal'); if(old) old.remove();
+    proBulkItems=[];
+    var box=document.createElement('div');
+    box.id='pro-bulk-modal';
+    box.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.75);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow-y:auto';
+    box.innerHTML='<div style="background:#fff;width:min(640px,100%);border-radius:22px;padding:20px;box-shadow:0 28px 70px rgba(0,0,0,.35)" id="pro-bulk-card">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:20px;font-weight:900;color:#0f2040">Bulk QID Update</h3>'
+      +'<button type="button" id="pro-bulk-close" style="width:40px;height:40px;border-radius:12px;border:0;background:#fee2e2;color:#b91c1c;font-weight:900;cursor:pointer">✕</button></div>'
+      +'<p style="font-size:13px;font-weight:700;color:#64748b;margin:8px 0 14px">Merged PDF dao (proti page-e ekjoner name + front/back QID). System-e thaka gula list hobe. Upload chaple processing hobe, seshe success/failed result ashbe.</p>'
+      +'<label style="display:block;padding:18px;border:2px dashed #93c5fd;border-radius:16px;background:#eff6ff;text-align:center;font-weight:900;color:#1d4ed8;cursor:pointer">Merged PDF Select Koro<input id="pro-bulk-file" type="file" accept="application/pdf" style="display:none"></label>'
+      +'<div id="pro-bulk-status" style="margin-top:14px;font-weight:800;font-size:13.5px;color:#334155"></div>'
+      +'<div id="pro-bulk-list" style="margin-top:12px;display:grid;gap:8px;max-height:46dvh;overflow-y:auto"></div>'
+      +'<div id="pro-bulk-progress-wrap" style="display:none;margin-top:14px"><div style="height:14px;border-radius:99px;background:#e8edf5;overflow:hidden"><div id="pro-bulk-progress" style="height:100%;width:0;background:linear-gradient(90deg,#15803d,#22c55e);transition:width .3s"></div></div><div id="pro-bulk-progress-text" style="font-weight:900;font-size:13px;margin-top:6px;color:#14532d"></div></div>'
+      +'<button type="button" id="pro-bulk-upload" disabled style="width:100%;margin-top:14px;padding:15px;border-radius:15px;border:0;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;font-weight:900;font-size:15px;cursor:pointer;opacity:.45">Upload Koro</button>'
+      +'</div>';
+    document.body.appendChild(box);
+    document.getElementById('pro-bulk-close').onclick=function(){ box.remove(); };
+    document.getElementById('pro-bulk-file').onchange=function(ev){
+      var f=ev.target.files&&ev.target.files[0];
+      if(f) proAnalyzeBulkPdf(f);
+    };
+    document.getElementById('pro-bulk-upload').onclick=proRunBulkUpload;
+  }
+  async function proLoadPdfJs(){
+    if(typeof pdfjsLib!=='undefined') return true;
+    await new Promise(function(resolve,reject){
+      var sc=document.createElement('script');
+      sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      sc.onload=resolve; sc.onerror=reject; document.head.appendChild(sc);
+    });
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    return true;
+  }
+  async function proAnalyzeBulkPdf(file){
+    var status=document.getElementById('pro-bulk-status');
+    var listEl=document.getElementById('pro-bulk-list');
+    status.textContent='PDF pora hocche...';
+    listEl.innerHTML=''; proBulkItems=[];
+    try{
+      await proLoadPdfJs();
+      var buf=await file.arrayBuffer();
+      var pdf=await pdfjsLib.getDocument({data:buf}).promise;
+      var emps=(typeof employees!=='undefined'?employees:[]);
+      for(var i=1;i<=pdf.numPages;i++){
+        var page=await pdf.getPage(i);
+        var tc=await page.getTextContent();
+        var text=tc.items.map(function(it){return it.str;}).join(' ');
+        var normText=proNormName(text);
+        var emp=emps.find(function(e){ return e.name && normText.indexOf(proNormName(e.name))!==-1; });
+        // page image render
+        var viewport=page.getViewport({scale:2});
+        var canvas=document.createElement('canvas');
+        canvas.width=viewport.width; canvas.height=viewport.height;
+        await page.render({canvasContext:canvas.getContext('2d'),viewport:viewport}).promise;
+        var img=canvas.toDataURL('image/jpeg',0.9);
+        proBulkItems.push({
+          page:i, emp:emp||null, img:img,
+          title:emp?emp.name:(text.trim().slice(0,60)||('Page '+i)),
+          status:emp?'ready':'failed',
+          reason:emp?'System-e ache':'Name system-e pawa jay nai'
+        });
+      }
+      var ready=proBulkItems.filter(function(x){return x.status==='ready';}).length;
+      status.textContent='Mot '+proBulkItems.length+' page: '+ready+' jon system-e ache, '+(proBulkItems.length-ready)+' jon nai.';
+      proRenderBulkList();
+      var btn=document.getElementById('pro-bulk-upload');
+      btn.disabled=ready===0;
+      btn.style.opacity=ready?'1':'.45';
+      btn.textContent='Upload Koro ('+ready+' jon)';
+    }catch(e){
+      status.style.color='#b91c1c';
+      status.textContent='PDF pora jay nai. Thik PDF diye abar try koro.';
+    }
+  }
+  function proRenderBulkList(){
+    var listEl=document.getElementById('pro-bulk-list');
+    listEl.innerHTML=proBulkItems.map(function(x){
+      var color=x.status==='success'?'#f0fdf4':x.status==='failed'?'#fef2f2':'#f8fafc';
+      var border=x.status==='success'?'#86efac':x.status==='failed'?'#fca5a5':'#e2e8f0';
+      var badge=x.status==='success'?'SUCCESS':x.status==='failed'?'FAILED':x.status==='processing'?'PROCESSING...':'READY';
+      var bColor=x.status==='success'?'#15803d':x.status==='failed'?'#b91c1c':'#334155';
+      return '<div style="padding:12px 14px;border-radius:14px;background:'+color+';border:1.5px solid '+border+'">'
+        +'<div style="display:flex;justify-content:space-between;gap:10px"><b style="color:#0f2040">'+x.title+'</b>'
+        +'<b style="color:'+bColor+';font-size:12px">'+badge+'</b></div>'
+        +'<div style="font-size:12.5px;font-weight:700;color:#64748b;margin-top:3px">Page '+x.page+(x.emp?' • QID: '+x.emp.qid:'')+' • '+x.reason+'</div></div>';
+    }).join('');
+  }
+  async function proRunBulkUpload(){
+    var btn=document.getElementById('pro-bulk-upload');
+    btn.disabled=true; btn.style.opacity='.6';
+    var wrap=document.getElementById('pro-bulk-progress-wrap');
+    wrap.style.display='block';
+    var ready=proBulkItems.filter(function(x){return x.status==='ready';});
+    var done=0,success=0;
+    for(var i=0;i<ready.length;i++){
+      var item=ready[i];
+      item.status='processing'; item.reason='Upload hocche...';
+      proRenderBulkList();
+      try{
+        if(typeof window.jspdf==='undefined'){
+          await new Promise(function(resolve,reject){
+            var sc=document.createElement('script');
+            sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+            sc.onload=resolve; sc.onerror=reject; document.head.appendChild(sc);
+          });
+        }
+        var pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+        pdf.addImage(item.img,'JPEG',0,0,210,297);
+        var pdfData=pdf.output('datauristring');
+        item.emp.qidCardUrl=pdfData;
+        await postToSheet('addOrUpdate',{employee:item.emp,files:{qidCard:{data:pdfData}}});
+        item.status='success'; item.reason='QID PDF profile-e update hoyeche';
+        success++;
+      }catch(e){
+        item.status='failed'; item.reason='Upload fail: internet/server somosya, abar try koro';
+      }
+      done++;
+      document.getElementById('pro-bulk-progress').style.width=Math.round(done/ready.length*100)+'%';
+      document.getElementById('pro-bulk-progress-text').textContent='Processing '+done+'/'+ready.length+'...';
+      proRenderBulkList();
+    }
+    var failed=proBulkItems.filter(function(x){return x.status==='failed';}).length;
+    document.getElementById('pro-bulk-progress-text').textContent='RESULT: '+success+' jon SUCCESS, '+failed+' jon FAILED (reason list-e dewa ache)';
+    btn.textContent='Upload Sesh ✓';
+    if(typeof showToast==='function') showToast('Bulk QID: '+success+' success, '+failed+' failed','✅');
+  }
 </script>
 </head>
 <body class="min-h-screen pb-12 selection:bg-gold-500 selection:text-dark-950">

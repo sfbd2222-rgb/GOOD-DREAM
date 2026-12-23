@@ -1708,6 +1708,22 @@
     if(typeof showToast==='function') showToast('Bulk QID: '+success+' success, '+failed+' failed','✅');
   }
 </script>
+
+<script id="pro-bulk-desktop-btn">
+  document.addEventListener('DOMContentLoaded',function(){
+    setTimeout(function(){
+      if(document.getElementById('pro-bulk-header-btn')) return;
+      var addBtn=[].slice.call(document.querySelectorAll('header button')).filter(function(b){return /add staff/i.test(b.textContent);})[0];
+      if(!addBtn||!addBtn.parentNode) return;
+      var btn=document.createElement('button');
+      btn.id='pro-bulk-header-btn'; btn.type='button';
+      btn.textContent='Bulk QID Update';
+      btn.style.cssText='padding:9px 14px;border-radius:10px;border:0;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;font-weight:900;font-size:12.5px;cursor:pointer';
+      btn.onclick=function(){ if(typeof proOpenBulkQid==='function') proOpenBulkQid(); };
+      addBtn.parentNode.insertBefore(btn,addBtn);
+    },700);
+  });
+</script>
 </head>
 <body class="min-h-screen pb-12 selection:bg-gold-500 selection:text-dark-950">
 

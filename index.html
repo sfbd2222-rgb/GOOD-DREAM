@@ -786,12 +786,16 @@
     var status=days===999?'RP Date Nai':(days<0?'EXPIRED '+Math.abs(days)+'d':'VALID '+days+'d');
     var dob=(typeof proFormatDobYYYYMMDD==='function')?(proFormatDobYYYYMMDD(emp.dob||'')||'—'):(emp.dob||'—');
     var phones=(typeof proSplitPhones==='function')?proSplitPhones(emp.phone||'').join(', '):(emp.phone||'—');
-    hero.innerHTML='<div class="pro-hero"><div class="pro-hero-top">'
+    hero.innerHTML='<div class="pro-hero"><div class="pro-hero-top" style="position:relative">'
+      +'<div style="position:absolute;top:14px;right:14px;display:flex;gap:8px;z-index:3">'
+      +'<button type="button" title="Profile Edit" onclick="proToggleProfileEdit()" style="width:42px;height:42px;border-radius:13px;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.16);color:#fff;font-size:17px;cursor:pointer;backdrop-filter:blur(6px)">✎</button>'
+      +'<button type="button" title="Profile Print" onclick="proPrintProfile()" style="width:42px;height:42px;border-radius:13px;border:1.5px solid rgba(255,255,255,.5);background:rgba(255,255,255,.16);color:#fff;font-size:17px;cursor:pointer;backdrop-filter:blur(6px)">⎙</button>'
+      +'</div>'
       +'<div class="pro-avatar">'+esc(initials)+'</div><div style="flex:1;min-width:220px">'
       +'<div style="font-size:11px;font-weight:900;letter-spacing:.13em;color:#facc15">SFBD STAFF PROFILE</div>'
       +'<div class="pro-hero-name">'+esc(emp.name)+'</div>'
       +'<div class="pro-hero-sub">'+esc(emp.company||'—')+'</div>'
-      +'<span class="pro-chip">QID: '+esc(emp.qid)+'</span>'
+      +"<span class=\"pro-chip\">QID: "+esc(emp.qid)+" <button type=\"button\" title=\"QID Copy\" onclick=\"navigator.clipboard&&navigator.clipboard.writeText('"+emp.qid+"');if(typeof showToast==='function')showToast('QID copied','✅')\" style=\"border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:900;cursor:pointer;margin-left:4px\">Copy</button></span>'
       +'<span class="pro-chip">'+esc(emp.nationality||'—')+'</span>'
       +'<span class="pro-chip">'+status+'</span>'
       +(emp.inRenewalReview?'<span class="pro-chip">Renew List-e Ache</span>':'')
@@ -800,17 +804,14 @@
       +'<div class="pro-stat"><div class="lb">Balance Due</div><div class="vl" style="color:'+((emp.due||0)>0?'#dc2626':'#15803d')+'">'+(emp.due||0).toLocaleString()+' QAR</div></div>'
       +'<div class="pro-stat"><div class="lb">Coming Date</div><div class="vl">'+esc(emp.commingDate||'—')+'</div></div>'
       +'<div class="pro-stat"><div class="lb">Last Check-In</div><div class="vl">'+esc(emp.checkInAt||'—')+'</div></div>'
-      +'<div class="pro-stat"><div class="lb">Date of Birth</div><div class="vl">'+esc(dob)+'</div></div>'
-      +'<div class="pro-stat"><div class="lb">Phone</div><div class="vl">'+esc(phones||'—')+'</div></div>'
+      +"<div class=\"pro-stat\"><div class=\"lb\">Date of Birth</div><div class=\"vl\">"+esc(dob)+" <button type=\"button\" onclick=\"navigator.clipboard&&navigator.clipboard.writeText('"+esc(dob)+"');if(typeof showToast==='function')showToast('DOB copied','✅')\" style=\"border:0;background:#fef3c7;color:#92400e;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:900;cursor:pointer\">Copy</button></div></div>'
+      +"<div class=\"pro-stat\"><div class=\"lb\">Phone</div><div class=\"vl\">"+esc(phones||'—')+" <button type=\"button\" onclick=\"navigator.clipboard&&navigator.clipboard.writeText('"+esc(phones||'')+"');if(typeof showToast==='function')showToast('Phone copied','✅')\" style=\"border:0;background:#dcfce7;color:#14532d;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:900;cursor:pointer\">Copy</button></div></div>'
       +'<div class="pro-stat"><div class="lb">Total Paid</div><div class="vl" style="color:#15803d">'+(emp.pay||0).toLocaleString()+' QAR</div></div>'
       +'<div class="pro-stat"><div class="lb">Last Check-Out</div><div class="vl">'+esc(emp.checkOutAt||'—')+'</div></div>'
-      +'</div><div class="pro-hero-actions">'
-      +((typeof proSplitPhones==='function'&&proSplitPhones(emp.phone||'')[0])?'<a href="tel:'+proSplitPhones(emp.phone||'')[0]+'" style="background:linear-gradient(135deg,#15803d,#22c55e);color:#fff">Call Koro</a>':'')
-      +'<button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+emp.qid+'\');if(typeof showToast===\'function\')showToast(\'QID copied\',\'✅\')" style="background:#0f2040;color:#fff">QID Copy</button>'
-      +'<button type="button" onclick="proPrintProfile()" style="background:linear-gradient(135deg,#ca8a04,#d4af37);color:#0b1220">Profile Print</button>'
-      +'<button type="button" id="pro-profile-edit-btn" onclick="proToggleProfileEdit()" style="background:#1d4ed8;color:#fff">Profile Edit</button>'
-      +'<button type="button" onclick="flagForRenewalWithPassword()" style="background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b">Flag for Renewal</button>'
-      +'</div></div>';
+      +'</div><div class="pro-hero-actions" style="display:grid;gap:10px">'
+      +'<button type="button" onclick="proShowDocuments()" style="width:100%;padding:14px;border-radius:14px;border:0;background:linear-gradient(135deg,#0f2040,#1e3a5f);color:#fff;font-weight:900;font-size:14.5px;cursor:pointer">Document View</button>'
+      +'<button type="button" onclick="flagForRenewalWithPassword()" style="width:100%;padding:14px;border-radius:14px;background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b;font-weight:900;font-size:14.5px;cursor:pointer">Flag for Renewal</button>'
++'</div></div>';
     if(typeof proSetupProfileLayout==='function') setTimeout(proSetupProfileLayout,50);
   }
   document.addEventListener('DOMContentLoaded',function(){
@@ -1771,6 +1772,39 @@
       addBtn.parentNode.insertBefore(btn,addBtn);
     },700);
   });
+</script>
+
+<script id="pro-document-view">
+  function proShowDocuments(){
+    var qidEl=document.getElementById('m-qid');
+    var qid=qidEl?String(qidEl.textContent||'').replace(/\D/g,''):'';
+    var emp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===qid;});
+    if(!emp) return;
+    var docs=[];
+    if(emp.qidCardUrl) docs.push({label:'QID Card',url:emp.qidCardUrl});
+    if(emp.passportUrl) docs.push({label:'Passport',url:emp.passportUrl});
+    if(emp.otherDoc1Url) docs.push({label:emp.otherDoc1Name||'Document 1',url:emp.otherDoc1Url});
+    if(emp.otherDoc2Url) docs.push({label:emp.otherDoc2Name||'Document 2',url:emp.otherDoc2Url});
+    var old=document.getElementById('pro-docs-modal'); if(old) old.remove();
+    var box=document.createElement('div');
+    box.id='pro-docs-modal';
+    box.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.75);display:flex;align-items:center;justify-content:center;padding:16px';
+    box.innerHTML='<div style="background:#fff;width:min(440px,100%);border-radius:22px;padding:20px" id="pro-docs-card">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><h3 style="font-size:18px;font-weight:900;color:#0f2040">Documents — '+emp.name+'</h3>'
+      +'<button type="button" id="pro-docs-close" style="width:38px;height:38px;border-radius:11px;border:0;background:#fee2e2;color:#b91c1c;font-weight:900;cursor:pointer">✕</button></div>'
+      +(docs.length?docs.map(function(d,i){
+          return '<button type="button" data-doc="'+i+'" style="display:block;width:100%;text-align:left;padding:15px 16px;margin-bottom:10px;border-radius:14px;border:1.5px solid #dbe3ee;background:#f8fafc;color:#0f2040;font-weight:900;font-size:15px;cursor:pointer">'+d.label+' Dekho</button>';
+        }).join(''):'<div style="padding:18px;text-align:center;font-weight:800;color:#64748b">Kono document update dewa nai.</div>')
+      +'</div>';
+    document.body.appendChild(box);
+    document.getElementById('pro-docs-close').onclick=function(){ box.remove(); };
+    box.querySelectorAll('[data-doc]').forEach(function(b){
+      b.onclick=function(){
+        var d=docs[Number(b.dataset.doc)];
+        if(typeof openDocPreview==='function') openDocPreview(d.url,d.label+' - '+emp.name);
+      };
+    });
+  }
 </script>
 </head>
 <body class="min-h-screen pb-12 selection:bg-gold-500 selection:text-dark-950">

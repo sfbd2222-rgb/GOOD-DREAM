@@ -795,7 +795,7 @@
       +'<div style="font-size:11px;font-weight:900;letter-spacing:.13em;color:#facc15">SFBD STAFF PROFILE</div>'
       +'<div class="pro-hero-name">'+esc(emp.name)+'</div>'
       +'<div class="pro-hero-sub">'+esc(emp.company||'—')+'</div>'
-      +"<span class=\"pro-chip\">QID: "+esc(emp.qid)+" <button type=\"button\" title=\"QID Copy\" onclick=\"navigator.clipboard&&navigator.clipboard.writeText('"+emp.qid+"');if(typeof showToast==='function')showToast('QID copied','✅')\" style=\"border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:900;cursor:pointer;margin-left:4px\">Copy</button></span>'
+      +'<span class="pro-chip">QID: '+esc(emp.qid)+' <button type="button" onclick="proCopyText(\''+emp.qid+'\',\'QID copied\')" style="border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:900;cursor:pointer;margin-left:4px">Copy</button></span>'
       +'<span class="pro-chip">'+esc(emp.nationality||'—')+'</span>'
       +'<span class="pro-chip">'+status+'</span>'
       +(emp.inRenewalReview?'<span class="pro-chip">Renew List-e Ache</span>':'')
@@ -804,8 +804,8 @@
       +'<div class="pro-stat"><div class="lb">Balance Due</div><div class="vl" style="color:'+((emp.due||0)>0?'#dc2626':'#15803d')+'">'+(emp.due||0).toLocaleString()+' QAR</div></div>'
       +'<div class="pro-stat"><div class="lb">Coming Date</div><div class="vl">'+esc(emp.commingDate||'—')+'</div></div>'
       +'<div class="pro-stat"><div class="lb">Last Check-In</div><div class="vl">'+esc(emp.checkInAt||'—')+'</div></div>'
-      +"<div class=\"pro-stat\"><div class=\"lb\">Date of Birth</div><div class=\"vl\">"+esc(dob)+" <button type=\"button\" onclick=\"navigator.clipboard&&navigator.clipboard.writeText('"+esc(dob)+"');if(typeof showToast==='function')showToast('DOB copied','✅')\" style=\"border:0;background:#fef3c7;color:#92400e;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:900;cursor:pointer\">Copy</button></div></div>'
-      +"<div class=\"pro-stat\"><div class=\"lb\">Phone</div><div class=\"vl\">"+esc(phones||'—')+" <button type=\"button\" onclick=\"navigator.clipboard&&navigator.clipboard.writeText('"+esc(phones||'')+"');if(typeof showToast==='function')showToast('Phone copied','✅')\" style=\"border:0;background:#dcfce7;color:#14532d;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:900;cursor:pointer\">Copy</button></div></div>'
+      +'<div class="pro-stat"><div class="lb">Date of Birth</div><div class="vl">'+esc(dob)+' <button type="button" onclick="proCopyText(\''+esc(dob)+'\',\'DOB copied\')" style="border:0;background:#fef3c7;color:#92400e;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:900;cursor:pointer">Copy</button></div></div>'
+      +'<div class="pro-stat"><div class="lb">Phone</div><div class="vl">'+esc(phones||'—')+' <button type="button" onclick="proCopyText(\''+esc(phones||'')+'\',\'Phone copied\')" style="border:0;background:#dcfce7;color:#14532d;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:900;cursor:pointer">Copy</button></div></div>'
       +'<div class="pro-stat"><div class="lb">Total Paid</div><div class="vl" style="color:#15803d">'+(emp.pay||0).toLocaleString()+' QAR</div></div>'
       +'<div class="pro-stat"><div class="lb">Last Check-Out</div><div class="vl">'+esc(emp.checkOutAt||'—')+'</div></div>'
       +'</div><div class="pro-hero-actions" style="display:grid;gap:10px">'
@@ -1005,7 +1005,7 @@
     var open=edit.style.display==='none';
     edit.style.display=open?'':'none';
     if(btn) btn.textContent=open?'Edit Bondho Koro':'Profile Edit';
-    if(open) edit.scrollIntoView({behavior:'smooth',block:'start'});
+    if(open){ var hero=document.getElementById('pro-profile-hero'); if(hero) hero.scrollIntoView({behavior:'smooth',block:'start'}); }
   }
   function proSetupProfileLayout(){
     var modal=document.getElementById('employeeModal'); if(!modal) return;
@@ -1019,33 +1019,9 @@
       edit.style.display='none';
       window.proLastProfileQid=String((document.getElementById('m-qid')||{}).textContent||'');
     }
-    grid.style.gridTemplateColumns='1fr';
+    grid.style.setProperty('grid-template-columns','1fr','important');
     pay.style.width='100%';
-    // documents uploaded thakle show
     var old=document.getElementById('pro-docs-bar'); if(old) old.remove();
-    var docs=[['QID Card','m-view-qid-btn'],['Passport','m-view-passport-btn'],['Document 1','m-view-doc1-btn'],['Document 2','m-view-doc2-btn']];
-    var available=docs.filter(function(d){
-      var el=document.getElementById(d[1]);
-      return el && el.innerHTML.trim()!=='';
-    });
-    if(available.length){
-      var bar=document.createElement('div');
-      bar.id='pro-docs-bar';
-      bar.style.cssText='margin:14px 0;padding:14px 16px;background:#fff;border:1.5px solid #e8edf5;border-radius:16px;box-shadow:0 6px 18px rgba(15,23,42,.05)';
-      bar.innerHTML='<div style="font-weight:900;color:#0f2040;margin-bottom:10px">Documents</div>'
-        +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
-        +available.map(function(d){
-            return '<button type="button" data-doc="'+d[1]+'" style="padding:10px 16px;border-radius:12px;border:0;background:#0f2040;color:#fff;font-weight:900;cursor:pointer">'+d[0]+' Dekho</button>';
-          }).join('')
-        +'</div>';
-      grid.parentNode.insertBefore(bar,grid);
-      bar.querySelectorAll('[data-doc]').forEach(function(b){
-        b.onclick=function(){
-          var src=document.querySelector('#'+b.dataset.doc+' button, #'+b.dataset.doc+' a');
-          if(src) src.click();
-        };
-      });
-    }
   }
 </script>
 
@@ -1806,6 +1782,7 @@
     });
   }
 </script>
+<script>function proCopyText(t,m){ if(navigator.clipboard) navigator.clipboard.writeText(t); if(typeof showToast==='function') showToast(m,'✅'); }</script>
 </head>
 <body class="min-h-screen pb-12 selection:bg-gold-500 selection:text-dark-950">
 

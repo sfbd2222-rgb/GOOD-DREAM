@@ -1159,11 +1159,11 @@
   }
   document.addEventListener('DOMContentLoaded',function(){ setTimeout(proSetupMobileMenu,300); });
 
-  var proQidUpdateEmp=null, proQidFront=null, proQidBack=null;
+  var proQidUpdateEmp=null, proQidFront=null, proQidBack=null, proQidOcrInfo=null;
   function proOpenQidUpdate(qid){
     if(typeof proCloseScanner==='function') proCloseScanner();
     var old=document.getElementById('pro-qid-update-modal'); if(old) old.remove();
-    proQidFront=null; proQidBack=null; proQidUpdateEmp=null;
+    proQidFront=null; proQidBack=null; proQidUpdateEmp=null; proQidOcrInfo=null;
     var box=document.createElement('div');
     box.id='pro-qid-update-modal';
     box.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.72);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow-y:auto';
@@ -1197,7 +1197,7 @@
       document.getElementById(inputId).onchange=async function(ev){
         var file=ev.target.files&&ev.target.files[0]; if(!file) return;
         var dataUrl=await proCropEnhanceCard(file);
-        if(side==='front') proQidFront=dataUrl; else proQidBack=dataUrl;
+        if(side==='front'){ proQidFront=dataUrl; proReadQidInfo(dataUrl); } else proQidBack=dataUrl;
         document.getElementById(prevId).innerHTML='<img src="'+dataUrl+'" style="width:100%;border-radius:12px;border:1.5px solid #e2e8f0">';
       };
     };
@@ -1280,6 +1280,33 @@
     octx.putImageData(outData,0,0);
     return out.toDataURL('image/jpeg',0.92);
   }
+
+  async function proReadQidInfo(dataUrl){
+    try{
+      if(typeof proLoadOcr==='function') await proLoadOcr();
+      if(typeof Tesseract==='undefined') return;
+      var ocr=await Tesseract.recognize(dataUrl,'eng');
+      var text=(ocr&&ocr.data&&ocr.data.text)||'';
+      var info={};
+      var dobMatch=text.match(/D\.?O\.?B\.?[^0-9]*([0-3]\d)[\/\-\.]([01]\d)[\/\-\.](\d{4})/i)
+        || text.match(/([0-3]\d)[\/\-\.]([01]\d)[\/\-\.](19\d{2}|20[0-2]\d)/);
+      if(dobMatch) info.dob=dobMatch[3]+'-'+dobMatch[2]+'-'+dobMatch[1];
+      var nameMatch=text.match(/Name\s*[:\-]?\s*([A-Z][A-Z ]{4,})/);
+      if(nameMatch) info.name=nameMatch[1].trim().replace(/\s+/g,' ');
+      var expMatch=text.match(/Expiry[^0-9]*([0-3]\d)[\/\-\.]([01]\d)[\/\-\.](\d{4})/i);
+      if(expMatch) info.rpExDate=expMatch[3]+'-'+expMatch[2]+'-'+expMatch[1];
+      proQidOcrInfo=info;
+      var msg=document.getElementById('pro-qu-msg');
+      if(msg && proQidUpdateEmp){
+        var changes=[];
+        if(info.name && proNormName(info.name)!==proNormName(proQidUpdateEmp.name)) changes.push('Name: '+proQidUpdateEmp.name+' → '+info.name);
+        if(info.dob && info.dob!==proQidUpdateEmp.dob) changes.push('DOB: '+(proQidUpdateEmp.dob||'—')+' → '+info.dob);
+        if(info.rpExDate && info.rpExDate!==proQidUpdateEmp.rpExDate) changes.push('RP Expiry: '+(proQidUpdateEmp.rpExDate||'—')+' → '+info.rpExDate);
+        msg.style.color=changes.length?'#b45309':'#15803d';
+        msg.textContent=changes.length?('QID theke pora hoyeche, upload dile auto thik hobe — '+changes.join(' | ')):'QID theke pora hoyeche, name/DOB thik ache.';
+      }
+    }catch(e){}
+  }
   async function proMakeQidPdfData(){
     if(typeof window.jspdf==='undefined'){
       await new Promise(function(resolve,reject){
@@ -1327,6 +1354,11 @@
     if(!proQidFront && !proQidBack){ msg.style.color='#b91c1c'; msg.textContent='Front ba Back side-er photo nao.'; return; }
     btn.disabled=true; btn.textContent='Upload hocche...';
     try{
+      if(proQidOcrInfo){
+        if(proQidOcrInfo.name) proQidUpdateEmp.name=proQidOcrInfo.name;
+        if(proQidOcrInfo.dob) proQidUpdateEmp.dob=proQidOcrInfo.dob;
+        if(proQidOcrInfo.rpExDate) proQidUpdateEmp.rpExDate=proQidOcrInfo.rpExDate;
+      }
       proQidUpdateEmp.qidCardUrl=pdfData;
       await postToSheet('addOrUpdate',{employee:proQidUpdateEmp,files:{qidCard:{data:pdfData}}});
       msg.style.color='#15803d';

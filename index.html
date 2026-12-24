@@ -1787,7 +1787,7 @@
 
 <script id="pro-employee-change">
   var proChangeItems=[], proNewFront=null, proNewBack=null;
-  var PRO_CHANGE_STATUSES=['Change Dala Hoyecha','Company Approve','Contract / Agreement','Payment','Change Confirm'];
+  var PRO_CHANGE_STATUSES=['Change Dala Hoyecha','Company Approve','Contract / Agreement','Payment','Change Confirm','Change Reject'];
   function proChangeRef(){
     var db=(typeof proFirebaseInit==='function')?proFirebaseInit():null;
     if(!db) throw new Error('Firebase load hoy nai');
@@ -1824,10 +1824,12 @@
         +'<div style="font-size:16.5px;font-weight:900">'+(x.name||'—')+'</div>'
         +'<div style="font-size:13px;font-weight:700;opacity:.75">QID: '+(x.qid||'—')+' • '+(x.company||'—')+'</div>'
         +'<div style="font-size:13px;font-weight:700;opacity:.75">Phone: '+(x.phone||'—')+' • DOB: '+(x.dob||'—')+' • Expiry: '+(x.rpExDate||'—')+' • '+(x.nationality||'')+'</div>'
-        +'</div><span style="height:fit-content;padding:6px 12px;border-radius:99px;background:#fef3c7;color:#92400e;font-weight:900;font-size:12px">'+(x.status||'')+'</span></div>'
+        +'</div><span style="height:fit-content;padding:6px 12px;border-radius:99px;background:'+(x.status==='Change Reject'?'#fee2e2':'#fef3c7')+';color:'+(x.status==='Change Reject'?'#991b1b':'#92400e')+';font-weight:900;font-size:12px">'+(x.status||'')+'</span></div>'
+        +(x.rejectReason?'<div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1.5px solid #fca5a5;color:#991b1b;font-weight:800;font-size:13px">Reject Karon: '+x.rejectReason+'</div>':'')
         +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:13px">'
         +'<label style="font-weight:800;font-size:12.5px">EC Number<input id="pro-ec-'+x._key+'" value="'+(x.ecNumber||'')+'" placeholder="EC Number likho" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
-        +'<label style="font-weight:800;font-size:12.5px">Change Status<select id="pro-status-'+x._key+'" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700">'+opts+'</select></label>'
+        +'<label style="font-weight:800;font-size:12.5px">Change Status<select id="pro-status-'+x._key+'" onchange="document.getElementById(\'pro-reject-wrap-'+x._key+'\').style.display=this.value===\'Change Reject\'?\'block\':\'none\'" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700">'+opts+'</select></label>'
+        +'<label id="pro-reject-wrap-'+x._key+'" style="display:'+(x.status==='Change Reject'?'block':'none')+';font-weight:800;font-size:12.5px;color:#991b1b">Reject Karon Likho<input id="pro-reject-'+x._key+'" value="'+(x.rejectReason||'')+'" placeholder="Ken reject holo likho" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700;border:1.5px solid #fca5a5"></label>'
         +'</div>'
         +'<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:13px">'
         +'<button type="button" onclick="proUpdateChangeStatus(\''+x._key+'\')" style="flex:1;min-width:150px;padding:12px;border-radius:12px;border:0;background:#1d4ed8;color:#fff;font-weight:900;cursor:pointer">Status Update</button>'
@@ -1863,7 +1865,8 @@
         await proChangeRef().child(key).remove();
         alert('SUCCESS: '+x.name+' company-te jog hoyeche, sheet-e save hoyeche.');
       }else{
-        await proChangeRef().child(key).update({ecNumber:ec,status:status,updatedAt:new Date().toISOString()});
+        var rejectReason=status==='Change Reject'?document.getElementById('pro-reject-'+key).value.trim():'';
+        await proChangeRef().child(key).update({ecNumber:ec,status:status,rejectReason:rejectReason,updatedAt:new Date().toISOString()});
         alert('SUCCESS: Status update hoyeche — '+status);
       }
       proLoadChangePending();

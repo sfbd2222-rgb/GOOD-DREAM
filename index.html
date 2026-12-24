@@ -1786,7 +1786,7 @@
 <script>function proCopyText(t,m){ if(navigator.clipboard) navigator.clipboard.writeText(t); if(typeof showToast==='function') showToast(m,'✅'); }</script>
 
 <script id="pro-employee-change">
-  var proChangeItems=[], proNewFront=null, proNewBack=null;
+  var proChangeItems=[], proNewFront=null, proNewBack=null, proChangeEditKey=null;
   function proFmtDateDMY(v){
     if(!v) return '—';
     var d=new Date(v);
@@ -1842,6 +1842,7 @@
         +'<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:13px">'
         +'<button type="button" onclick="proUpdateChangeStatus(\''+x._key+'\')" style="flex:1;min-width:150px;padding:12px;border-radius:12px;border:0;background:#1d4ed8;color:#fff;font-weight:900;cursor:pointer">Status Update</button>'
         +(x.qidPdf?'<button type="button" onclick="proViewChangeQid(\''+x._key+'\')" style="padding:12px 16px;border-radius:12px;border:0;background:#0f2040;color:#fff;font-weight:900;cursor:pointer">QID Dekho</button>':'')
+        +'<button type="button" onclick="proOpenNewChange(\''+x._key+'\')" style="padding:12px 16px;border-radius:12px;border:0;background:#fef3c7;color:#92400e;font-weight:900;cursor:pointer">Edit</button>'
         +'<button type="button" onclick="proDeleteChange(\''+x._key+'\')" style="padding:12px 16px;border-radius:12px;border:0;background:#fee2e2;color:#991b1b;font-weight:900;cursor:pointer">Delete</button>'
         +'</div></div>';
     }).join('');
@@ -1883,8 +1884,8 @@
       alert('SAVE HOI NAI: Update hoy nai. Internet check kore abar try koro.');
     }
   }
-  function proOpenNewChange(){
-    proNewFront=null; proNewBack=null;
+  function proOpenNewChange(editKey){
+    proNewFront=null; proNewBack=null; proChangeEditKey=editKey||null;
     var old=document.getElementById('pro-new-change-modal'); if(old) old.remove();
     var companies=[];
     (typeof employees!=='undefined'?employees:[]).forEach(function(e){
@@ -1937,6 +1938,20 @@
     handle('pro-nc-front','pro-nc-front-prev','front');
     handle('pro-nc-back','pro-nc-back-prev','back');
     document.getElementById('pro-nc-date').value=new Date().toISOString().slice(0,10);
+    if(proChangeEditKey){
+      var ex=proChangeItems.find(function(i){return i._key===proChangeEditKey;});
+      if(ex){
+        var setv=function(id,v){ document.getElementById(id).value=v||''; };
+        setv('pro-nc-qid',ex.qid); setv('pro-nc-name',ex.name); setv('pro-nc-dob',ex.dob);
+        setv('pro-nc-expiry',ex.rpExDate); setv('pro-nc-nationality',ex.nationality);
+        setv('pro-nc-phone',ex.phone); setv('pro-nc-company',ex.company);
+        setv('pro-nc-ec',ex.ecNumber); setv('pro-nc-date',ex.changeDate||'');
+        if(ex.status && PRO_CHANGE_STATUSES.slice(0,4).indexOf(ex.status)!==-1) setv('pro-nc-status',ex.status);
+        document.querySelector('#pro-new-change-card h3').textContent='Change Information Edit';
+        document.getElementById('pro-nc-save').textContent='Edit Save Koro';
+        if(ex.qidPdf) document.getElementById('pro-nc-msg').textContent='QID photo age thekei ache. Notun photo na dile purano-tai thakbe.';
+      }
+    }
     document.getElementById('pro-nc-save').onclick=proSaveNewChange;
   }
   async function proReadNewChangeInfo(dataUrl){
@@ -1971,7 +1986,7 @@
     if(qid.length!==11){ msg.style.color='#dc2626'; msg.textContent='QID number 11 digit dao.'; return; }
     if(!get('pro-nc-name')){ msg.style.color='#dc2626'; msg.textContent='Name dao.'; return; }
     if(!get('pro-nc-company')){ msg.style.color='#dc2626'; msg.textContent='Company select koro.'; return; }
-    if(typeof employees!=='undefined' && employees.find(function(e){return String(e.qid)===qid;})){
+    if(!proChangeEditKey && typeof employees!=='undefined' && employees.find(function(e){return String(e.qid)===qid;})){
       msg.style.color='#dc2626'; msg.textContent='Ei QID already system-e ache.'; return;
     }
     btn.disabled=true; btn.textContent='Save hocche...';
@@ -1998,9 +2013,16 @@
         ecNumber:get('pro-nc-ec'), status:get('pro-nc-status'), qidPdf:qidPdf, changeDate:get('pro-nc-date'),
         createdAt:new Date().toISOString(), updatedAt:new Date().toISOString()
       };
+      if(proChangeEditKey){
+        var oldRec=proChangeItems.find(function(i){return i._key===proChangeEditKey;})||{};
+        if(!record.qidPdf) record.qidPdf=oldRec.qidPdf||'';
+        record.createdAt=oldRec.createdAt||record.createdAt;
+        if(oldRec.status==='Change Reject'){ record.status='Change Reject'; record.rejectReason=oldRec.rejectReason||''; }
+        if(proChangeEditKey!==qid) await proChangeRef().child(proChangeEditKey).remove();
+      }
       await proChangeRef().child(qid).set(record);
       document.getElementById('pro-new-change-modal').remove();
-      alert('SUCCESS: '+record.name+' Employee Change Pending-e save hoyeche (Firebase).');
+      alert('SUCCESS: '+record.name+(proChangeEditKey?' edit save hoyeche.':' Employee Change Pending-e save hoyeche (Firebase).'));
       if(typeof switchMainTab==='function') switchMainTab('change');
       proLoadChangePending();
     }catch(e){

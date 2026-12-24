@@ -1113,7 +1113,7 @@
     drawer.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">'
       +'<div style="font-size:19px;font-weight:900;color:#0f2040">Menu</div>'
       +'<button type="button" id="pro-drawer-close" style="width:40px;height:40px;border-radius:12px;border:0;background:#fee2e2;color:#b91c1c;font-weight:900;font-size:17px;cursor:pointer">✕</button></div>'
-      +item('Scan ID','scan','#dbeafe')+item('QID Update','qidupdate','#ede9fe')+item('Bulk QID Update','bulk','#dcfce7')
+      +item('Scan ID','scan','#dbeafe')+item('QID Update','qidupdate','#ede9fe')+item('Bulk QID Update','bulk','#dcfce7')+item('Employee Change Pending','change','#fef3c7')
       +item('Add Staff','add')+item('Manager','manager')+item('Sync','sync')
       +item('Dark / Light','dark')+item('App Install','install')+item('Logout','logout','#fee2e2');
     document.body.appendChild(drawer);
@@ -1125,6 +1125,7 @@
         if(label==='Scan ID'){ if(typeof proOpenScanner==='function') proOpenScanner(); }
         else if(label==='QID Update'){ proOpenQidUpdate(''); }
         else if(label==='Bulk QID Update'){ proOpenBulkQid(); }
+        else if(label==='Employee Change Pending'){ switchMainTab('change'); proLoadChangePending(); }
         else if(label==='Add Staff') proClickHeaderButton('ADD STAFF');
         else if(label==='Manager') proClickHeaderButton('Manager');
         else if(label==='Sync') proClickHeaderButton('Sync');
@@ -1493,7 +1494,7 @@
   body:not(.pro-light) #pro-mobile-drawer [data-menu]{background:#16213a!important;color:#f1f5f9!important;border-color:#2a3a5c!important}
   body:not(.pro-light) #pro-mobile-menu-btn{background:#16213a!important;border-color:#334155!important}
   body:not(.pro-light) #pro-mobile-menu-btn span{background:#facc15!important}
-  body:not(.pro-light) #pro-qid-update-modal>div,body:not(.pro-light) #pro-bulk-card{background:#0e1626!important;color:#f1f5f9!important}
+  body:not(.pro-light) #pro-qid-update-modal>div,body:not(.pro-light) #pro-new-change-card,body:not(.pro-light) #pro-bulk-card{background:#0e1626!important;color:#f1f5f9!important}
   body:not(.pro-light) #pro-qid-update-modal h3{color:#f8fafc!important}
   body:not(.pro-light) #pro-qid-update-modal p{color:#a8b6cc!important}
   body:not(.pro-light) #pro-directory-pager button{background:#16213a!important;color:#f1f5f9!important;border-color:#334155!important}
@@ -1783,6 +1784,219 @@
   }
 </script>
 <script>function proCopyText(t,m){ if(navigator.clipboard) navigator.clipboard.writeText(t); if(typeof showToast==='function') showToast(m,'✅'); }</script>
+
+<script id="pro-employee-change">
+  var proChangeItems=[], proNewFront=null, proNewBack=null;
+  var PRO_CHANGE_STATUSES=['Change Dala Hoyecha','Company Approve','Contract / Agreement','Payment','Change Confirm'];
+  function proChangeRef(){
+    var db=(typeof proFirebaseInit==='function')?proFirebaseInit():null;
+    if(!db) throw new Error('Firebase load hoy nai');
+    return db.ref(proScopePath()+'/changePending');
+  }
+  async function proLoadChangePending(){
+    var list=document.getElementById('pro-change-list');
+    if(list) list.innerHTML='<div style="font-weight:800;padding:14px">Loading...</div>';
+    try{
+      var snap=await proChangeRef().once('value');
+      var data=snap.val()||{};
+      proChangeItems=Object.keys(data).map(function(k){ var v=data[k]; v._key=k; return v; });
+      proChangeItems.sort(function(a,b){return String(b.createdAt||'').localeCompare(String(a.createdAt||''));});
+      var c=document.getElementById('pro-change-count');
+      if(c) c.textContent=proChangeItems.length?'('+proChangeItems.length+')':'';
+      proRenderChangePending();
+    }catch(e){
+      if(list) list.innerHTML='<div style="font-weight:900;color:#dc2626;padding:14px">Firebase theke load hoi nai. Internet check koro.</div>';
+    }
+  }
+  function proRenderChangePending(){
+    var list=document.getElementById('pro-change-list'); if(!list) return;
+    var q=String((document.getElementById('pro-change-search')||{}).value||'').toLowerCase();
+    var items=proChangeItems.filter(function(x){
+      return !q || [x.name,x.qid,x.ecNumber,x.phone,x.company,x.status].join(' ').toLowerCase().indexOf(q)!==-1;
+    });
+    if(!items.length){ list.innerHTML='<div style="font-weight:800;padding:18px;text-align:center;opacity:.7">Change pending keu nai.</div>'; return; }
+    list.innerHTML=items.map(function(x){
+      var opts=PRO_CHANGE_STATUSES.map(function(st){
+        return '<option value="'+st+'"'+(x.status===st?' selected':'')+'>'+st+'</option>';
+      }).join('');
+      return '<div style="border:1.5px solid #dbe3ee;border-radius:18px;padding:16px;background:rgba(248,250,252,.6)">'
+        +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div>'
+        +'<div style="font-size:16.5px;font-weight:900">'+(x.name||'—')+'</div>'
+        +'<div style="font-size:13px;font-weight:700;opacity:.75">QID: '+(x.qid||'—')+' • '+(x.company||'—')+'</div>'
+        +'<div style="font-size:13px;font-weight:700;opacity:.75">Phone: '+(x.phone||'—')+' • DOB: '+(x.dob||'—')+' • Expiry: '+(x.rpExDate||'—')+' • '+(x.nationality||'')+'</div>'
+        +'</div><span style="height:fit-content;padding:6px 12px;border-radius:99px;background:#fef3c7;color:#92400e;font-weight:900;font-size:12px">'+(x.status||'')+'</span></div>'
+        +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:13px">'
+        +'<label style="font-weight:800;font-size:12.5px">EC Number<input id="pro-ec-'+x._key+'" value="'+(x.ecNumber||'')+'" placeholder="EC Number likho" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
+        +'<label style="font-weight:800;font-size:12.5px">Change Status<select id="pro-status-'+x._key+'" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700">'+opts+'</select></label>'
+        +'</div>'
+        +'<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:13px">'
+        +'<button type="button" onclick="proUpdateChangeStatus(\''+x._key+'\')" style="flex:1;min-width:150px;padding:12px;border-radius:12px;border:0;background:#1d4ed8;color:#fff;font-weight:900;cursor:pointer">Status Update</button>'
+        +(x.qidPdf?'<button type="button" onclick="proViewChangeQid(\''+x._key+'\')" style="padding:12px 16px;border-radius:12px;border:0;background:#0f2040;color:#fff;font-weight:900;cursor:pointer">QID Dekho</button>':'')
+        +'<button type="button" onclick="proDeleteChange(\''+x._key+'\')" style="padding:12px 16px;border-radius:12px;border:0;background:#fee2e2;color:#991b1b;font-weight:900;cursor:pointer">Delete</button>'
+        +'</div></div>';
+    }).join('');
+  }
+  function proViewChangeQid(key){
+    var x=proChangeItems.find(function(i){return i._key===key;});
+    if(x&&x.qidPdf&&typeof openDocPreview==='function') openDocPreview(x.qidPdf,'QID Card - '+x.name);
+  }
+  async function proDeleteChange(key){
+    if(!confirm('Ei change pending delete korba?')) return;
+    try{ await proChangeRef().child(key).remove(); proLoadChangePending(); }
+    catch(e){ alert('Delete hoi nai.'); }
+  }
+  async function proUpdateChangeStatus(key){
+    var x=proChangeItems.find(function(i){return i._key===key;}); if(!x) return;
+    var ec=document.getElementById('pro-ec-'+key).value.trim();
+    var status=document.getElementById('pro-status-'+key).value;
+    try{
+      if(status==='Change Confirm'){
+        if(!confirm(x.name+' company-te jog hoye sheet-e save hobe. Confirm?')) return;
+        var emp={
+          name:x.name||'', qid:String(x.qid||''), company:x.company||'', phone:x.phone||'',
+          dob:x.dob||'', rpExDate:x.rpExDate||'', nationality:x.nationality||'',
+          gender:x.gender||'Male', commingDate:'', note:'EC: '+(ec||x.ecNumber||''),
+          qidCardUrl:x.qidPdf||'', total:0, pay:0, due:0
+        };
+        await postToSheet('addOrUpdate',{employee:emp,files:x.qidPdf?{qidCard:{data:x.qidPdf}}:{}});
+        if(typeof employees!=='undefined' && !employees.find(function(e){return String(e.qid)===emp.qid;})) employees.push(emp);
+        await proChangeRef().child(key).remove();
+        alert('SUCCESS: '+x.name+' company-te jog hoyeche, sheet-e save hoyeche.');
+      }else{
+        await proChangeRef().child(key).update({ecNumber:ec,status:status,updatedAt:new Date().toISOString()});
+        alert('SUCCESS: Status update hoyeche — '+status);
+      }
+      proLoadChangePending();
+      if(typeof renderApp==='function') renderApp();
+    }catch(e){
+      alert('SAVE HOI NAI: Update hoy nai. Internet check kore abar try koro.');
+    }
+  }
+  function proOpenNewChange(){
+    proNewFront=null; proNewBack=null;
+    var old=document.getElementById('pro-new-change-modal'); if(old) old.remove();
+    var companies=[];
+    (typeof employees!=='undefined'?employees:[]).forEach(function(e){
+      if(e.company&&companies.indexOf(e.company)===-1) companies.push(e.company);
+    });
+    companies.sort();
+    var box=document.createElement('div');
+    box.id='pro-new-change-modal';
+    box.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.75);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow-y:auto';
+    var field=function(id,label,type,ph){
+      return '<label style="font-weight:800;font-size:12.5px;color:#334155">'+label+'<input id="'+id+'" type="'+(type||'text')+'" placeholder="'+(ph||'')+'" style="width:100%;margin-top:5px;padding:12px;border-radius:12px;border:1.5px solid #cbd5e1;font-weight:700;outline:none"></label>';
+    };
+    box.innerHTML='<div style="background:#fff;width:min(620px,100%);border-radius:22px;padding:20px" id="pro-new-change-card">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:20px;font-weight:900;color:#0f2040">New Employee Change</h3>'
+      +'<button type="button" id="pro-nc-close" style="width:40px;height:40px;border-radius:12px;border:0;background:#fee2e2;color:#b91c1c;font-weight:900;cursor:pointer">✕</button></div>'
+      +'<p style="font-size:13px;font-weight:700;color:#64748b;margin:8px 0 14px">Age ID-r front side photo nao — QID, Name, DOB, Expiry, Nationality auto bosbe. Vul thakle haate thik kore dio.</p>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'
+      +'<label style="display:block;padding:16px;border:2px dashed #93c5fd;border-radius:16px;background:#eff6ff;text-align:center;font-weight:900;color:#1d4ed8;cursor:pointer">Front Side Photo<input id="pro-nc-front" type="file" accept="image/*" capture="environment" style="display:none"><div id="pro-nc-front-prev" style="margin-top:10px"></div></label>'
+      +'<label style="display:block;padding:16px;border:2px dashed #c4b5fd;border-radius:16px;background:#f5f3ff;text-align:center;font-weight:900;color:#7c3aed;cursor:pointer">Back Side Photo<input id="pro-nc-back" type="file" accept="image/*" capture="environment" style="display:none"><div id="pro-nc-back-prev" style="margin-top:10px"></div></label>'
+      +'</div>'
+      +'<div id="pro-nc-msg" style="margin-top:12px;font-weight:800;font-size:13.5px;color:#334155"></div>'
+      +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px">'
+      +field('pro-nc-qid','QID Number','text','11 digit QID')
+      +field('pro-nc-name','Full Name')
+      +field('pro-nc-dob','Date of Birth','date')
+      +field('pro-nc-expiry','RP Expiry Date','date')
+      +field('pro-nc-nationality','Nationality','text','BANGLADESH')
+      +field('pro-nc-phone','Phone Number','tel','Mobile number')
+      +'<label style="font-weight:800;font-size:12.5px;color:#334155">Kun Company-te Nibo<select id="pro-nc-company" style="width:100%;margin-top:5px;padding:12px;border-radius:12px;border:1.5px solid #cbd5e1;font-weight:700"><option value="">-- Company Select Koro --</option>'
+      +companies.map(function(c){return '<option value="'+c.replace(/"/g,'&quot;')+'">'+c+'</option>';}).join('')
+      +'</select></label>'
+      +field('pro-nc-ec','EC Number','text','Change dalar por EC number')
+      +'<label style="font-weight:800;font-size:12.5px;color:#334155">Change Status<select id="pro-nc-status" style="width:100%;margin-top:5px;padding:12px;border-radius:12px;border:1.5px solid #cbd5e1;font-weight:700">'
+      +PRO_CHANGE_STATUSES.slice(0,4).map(function(st){return '<option value="'+st+'">'+st+'</option>';}).join('')
+      +'</select></label>'
+      +'</div>'
+      +'<button type="button" id="pro-nc-save" style="width:100%;margin-top:16px;padding:15px;border-radius:15px;border:0;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;font-weight:900;font-size:15px;cursor:pointer">Change Pending-e Save Koro</button>'
+      +'</div>';
+    document.body.appendChild(box);
+    document.getElementById('pro-nc-close').onclick=function(){ box.remove(); };
+    var handle=function(inputId,prevId,side){
+      document.getElementById(inputId).onchange=async function(ev){
+        var file=ev.target.files&&ev.target.files[0]; if(!file) return;
+        var dataUrl=await proCropEnhanceCard(file);
+        if(side==='front'){ proNewFront=dataUrl; proReadNewChangeInfo(dataUrl); } else proNewBack=dataUrl;
+        document.getElementById(prevId).innerHTML='<img src="'+dataUrl+'" style="width:100%;border-radius:12px;border:1.5px solid #e2e8f0">';
+      };
+    };
+    handle('pro-nc-front','pro-nc-front-prev','front');
+    handle('pro-nc-back','pro-nc-back-prev','back');
+    document.getElementById('pro-nc-save').onclick=proSaveNewChange;
+  }
+  async function proReadNewChangeInfo(dataUrl){
+    var msg=document.getElementById('pro-nc-msg');
+    if(msg) msg.textContent='ID theke information pora hocche...';
+    try{
+      if(typeof proLoadOcr==='function') await proLoadOcr();
+      if(typeof Tesseract==='undefined') throw new Error('ocr');
+      var ocr=await Tesseract.recognize(dataUrl,'eng');
+      var text=(ocr&&ocr.data&&ocr.data.text)||'';
+      var set=function(id,v){ if(v) document.getElementById(id).value=v; };
+      var qid=(text.replace(/[^0-9]/g,' ').match(/[23]\d{10}/)||[])[0];
+      set('pro-nc-qid',qid);
+      var name=(text.match(/Name\s*[:\-]?\s*([A-Z][A-Z ]{4,})/)||[])[1];
+      set('pro-nc-name',name?name.trim().replace(/\s+/g,' '):'');
+      var dob=text.match(/D\.?O\.?B\.?[^0-9]*([0-3]\d)[\/\-\.]([01]\d)[\/\-\.](\d{4})/i);
+      if(dob) set('pro-nc-dob',dob[3]+'-'+dob[2]+'-'+dob[1]);
+      var exp=text.match(/Expiry[^0-9]*([0-3]\d)[\/\-\.]([01]\d)[\/\-\.](\d{4})/i);
+      if(exp) set('pro-nc-expiry',exp[3]+'-'+exp[2]+'-'+exp[1]);
+      var nat=(text.match(/Nationality\s*[:\-]?\s*([A-Z]{4,})/i)||[])[1];
+      set('pro-nc-nationality',nat?nat.toUpperCase():'');
+      if(msg){ msg.style.color='#15803d'; msg.textContent='ID theke pora hoyeche. Vul thakle haate thik kore dio.'; }
+    }catch(e){
+      if(msg){ msg.style.color='#b45309'; msg.textContent='Auto pora jay nai, information haate likho.'; }
+    }
+  }
+  async function proSaveNewChange(){
+    var get=function(id){ return document.getElementById(id).value.trim(); };
+    var msg=document.getElementById('pro-nc-msg');
+    var btn=document.getElementById('pro-nc-save');
+    var qid=get('pro-nc-qid').replace(/\D/g,'');
+    if(qid.length!==11){ msg.style.color='#dc2626'; msg.textContent='QID number 11 digit dao.'; return; }
+    if(!get('pro-nc-name')){ msg.style.color='#dc2626'; msg.textContent='Name dao.'; return; }
+    if(!get('pro-nc-company')){ msg.style.color='#dc2626'; msg.textContent='Company select koro.'; return; }
+    if(typeof employees!=='undefined' && employees.find(function(e){return String(e.qid)===qid;})){
+      msg.style.color='#dc2626'; msg.textContent='Ei QID already system-e ache.'; return;
+    }
+    btn.disabled=true; btn.textContent='Save hocche...';
+    try{
+      var qidPdf='';
+      if(proNewFront||proNewBack){
+        if(typeof window.jspdf==='undefined'){
+          await new Promise(function(resolve,reject){
+            var sc=document.createElement('script');
+            sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+            sc.onload=resolve; sc.onerror=reject; document.head.appendChild(sc);
+          });
+        }
+        var pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+        pdf.setFontSize(13); pdf.setFont('helvetica','bold');
+        pdf.text('QID Card - '+get('pro-nc-name'),105,14,{align:'center'});
+        if(proNewFront) pdf.addImage(proNewFront,'JPEG',62,35,86,54);
+        if(proNewBack) pdf.addImage(proNewBack,'JPEG',62,105,86,54);
+        qidPdf=pdf.output('datauristring');
+      }
+      var record={
+        qid:qid, name:get('pro-nc-name'), dob:get('pro-nc-dob'), rpExDate:get('pro-nc-expiry'),
+        nationality:get('pro-nc-nationality'), phone:get('pro-nc-phone'), company:get('pro-nc-company'),
+        ecNumber:get('pro-nc-ec'), status:get('pro-nc-status'), qidPdf:qidPdf,
+        createdAt:new Date().toISOString(), updatedAt:new Date().toISOString()
+      };
+      await proChangeRef().child(qid).set(record);
+      document.getElementById('pro-new-change-modal').remove();
+      alert('SUCCESS: '+record.name+' Employee Change Pending-e save hoyeche (Firebase).');
+      if(typeof switchMainTab==='function') switchMainTab('change');
+      proLoadChangePending();
+    }catch(e){
+      btn.disabled=false; btn.textContent='Change Pending-e Save Koro';
+      msg.style.color='#dc2626'; msg.textContent='SAVE HOI NAI: Firebase-e save hoy nai. Internet check koro.';
+    }
+  }
+  document.addEventListener('DOMContentLoaded',function(){ setTimeout(proLoadChangePending,1200); });
+</script>
 </head>
 <body class="min-h-screen pb-12 selection:bg-gold-500 selection:text-dark-950">
 
@@ -1948,6 +2162,7 @@
           💰 Due List
           <span id="due-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-red-600 text-white font-bold hidden">0</span>
         </button>
+        <button id="tab-btn-change" onclick="switchMainTab('change');proLoadChangePending()" class="px-3 py-2 rounded-lg font-bold text-xs text-slate-400 hover:text-white transition whitespace-nowrap">Employee Change Pending <span id="pro-change-count"></span></button>
         <button id="tab-btn-payhistory" onclick="switchMainTab('payhistory')" class="px-3 py-2 rounded-lg font-bold text-xs text-slate-400 hover:text-white transition whitespace-nowrap flex items-center gap-1">
           📜 Payment History
           <span id="payhistory-badge" class="px-1.5 py-0.5 rounded-full text-[10px] bg-emerald-600 text-white font-bold hidden">0</span>
@@ -1974,6 +2189,20 @@
     </div>
 
     <!-- DIRECTORY TAB -->
+    
+    <section id="sec-change" class="hidden space-y-4">
+      <div class="gold-glass p-5">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div>
+            <h2 style="font-size:19px;font-weight:900">Employee Change Pending</h2>
+            <p style="font-size:13px;font-weight:700;opacity:.75">Notun loker change pending list. Status Change Confirm hole company-te jog hoye sheet-e save hobe.</p>
+          </div>
+          <button type="button" onclick="proOpenNewChange()" style="padding:13px 18px;border-radius:14px;border:0;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;font-weight:900;cursor:pointer">+ New Change</button>
+        </div>
+        <input id="pro-change-search" type="text" placeholder="Search Name, QID, EC Number, Phone, Company..." oninput="proRenderChangePending()" style="width:100%;margin-top:14px;padding:13px 16px;border-radius:14px;font-weight:700">
+        <div id="pro-change-list" style="margin-top:14px;display:grid;gap:12px"></div>
+      </div>
+    </section>
     <section id="sec-directory" class="space-y-4">
       <div class="gold-glass p-3 rounded-xl border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
         <div class="flex items-center gap-1.5 flex-wrap">
@@ -4721,7 +4950,7 @@ Each object must follow this exact schema:
       return;
     }
     currentTab = tabName;
-    ['directory', 'coming', 'company', 'due', 'payhistory', 'renewal', 'manager'].forEach(t => {
+    ['directory', 'coming', 'company', 'due', 'payhistory', 'renewal', 'manager', 'change'].forEach(t => {
       const sec = document.getElementById(`sec-${t}`);
       const btn = document.getElementById(`tab-btn-${t}`);
       if (sec) sec.classList.toggle('hidden', t !== tabName);

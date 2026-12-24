@@ -1787,6 +1787,13 @@
 
 <script id="pro-employee-change">
   var proChangeItems=[], proNewFront=null, proNewBack=null;
+  function proFmtDateDMY(v){
+    if(!v) return '—';
+    var d=new Date(v);
+    if(isNaN(d)) return String(v);
+    var dd=String(d.getDate()).padStart(2,'0'), mm=String(d.getMonth()+1).padStart(2,'0');
+    return dd+'-'+mm+'-'+d.getFullYear();
+  }
   var PRO_CHANGE_STATUSES=['Change Dala Hoyecha','Company Approve','Contract / Agreement','Payment','Change Confirm','Change Reject'];
   function proChangeRef(){
     var db=(typeof proFirebaseInit==='function')?proFirebaseInit():null;
@@ -1823,7 +1830,8 @@
         +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div>'
         +'<div style="font-size:16.5px;font-weight:900">'+(x.name||'—')+'</div>'
         +'<div style="font-size:13px;font-weight:700;opacity:.75">QID: '+(x.qid||'—')+' • '+(x.company||'—')+'</div>'
-        +'<div style="font-size:13px;font-weight:700;opacity:.75">Phone: '+(x.phone||'—')+' • DOB: '+(x.dob||'—')+' • Expiry: '+(x.rpExDate||'—')+' • '+(x.nationality||'')+'</div>'
+        +'<div style="display:inline-block;margin-top:7px;padding:6px 12px;border-radius:99px;background:#dbeafe;color:#1d4ed8;font-weight:900;font-size:12.5px">Change Dala: '+proFmtDateDMY(x.changeDate||x.createdAt)+'</div>'
+        +'<div style="font-size:13px;font-weight:700;opacity:.75;margin-top:6px">Phone: '+(x.phone||'—')+' • DOB: '+(x.dob||'—')+' • Expiry: '+(x.rpExDate||'—')+' • '+(x.nationality||'')+'</div>'
         +'</div><span style="height:fit-content;padding:6px 12px;border-radius:99px;background:'+(x.status==='Change Reject'?'#fee2e2':'#fef3c7')+';color:'+(x.status==='Change Reject'?'#991b1b':'#92400e')+';font-weight:900;font-size:12px">'+(x.status||'')+'</span></div>'
         +(x.rejectReason?'<div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1.5px solid #fca5a5;color:#991b1b;font-weight:800;font-size:13px">Reject Karon: '+x.rejectReason+'</div>':'')
         +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:13px">'
@@ -1856,7 +1864,7 @@
         if(!confirm(x.name+' company-te jog hoye sheet-e save hobe. Confirm?')) return;
         var emp={
           name:x.name||'', qid:String(x.qid||''), company:x.company||'', phone:x.phone||'',
-          dob:x.dob||'', rpExDate:x.rpExDate||'', nationality:x.nationality||'',
+          dob:x.dob||'', rpIssueDate:new Date().toISOString().slice(0,10), rpExDate:x.rpExDate||'', nationality:x.nationality||'',
           gender:x.gender||'Male', commingDate:'', note:'EC: '+(ec||x.ecNumber||''),
           qidCardUrl:x.qidPdf||'', total:0, pay:0, due:0
         };
@@ -1909,6 +1917,7 @@
       +companies.map(function(c){return '<option value="'+c.replace(/"/g,'&quot;')+'">'+c+'</option>';}).join('')
       +'</select></label>'
       +field('pro-nc-ec','EC Number','text','Change dalar por EC number')
+      +field('pro-nc-date','Change Dalar Date','date')
       +'<label style="font-weight:800;font-size:12.5px;color:#334155">Change Status<select id="pro-nc-status" style="width:100%;margin-top:5px;padding:12px;border-radius:12px;border:1.5px solid #cbd5e1;font-weight:700">'
       +PRO_CHANGE_STATUSES.slice(0,4).map(function(st){return '<option value="'+st+'">'+st+'</option>';}).join('')
       +'</select></label>'
@@ -1927,6 +1936,7 @@
     };
     handle('pro-nc-front','pro-nc-front-prev','front');
     handle('pro-nc-back','pro-nc-back-prev','back');
+    document.getElementById('pro-nc-date').value=new Date().toISOString().slice(0,10);
     document.getElementById('pro-nc-save').onclick=proSaveNewChange;
   }
   async function proReadNewChangeInfo(dataUrl){
@@ -1985,7 +1995,7 @@
       var record={
         qid:qid, name:get('pro-nc-name'), dob:get('pro-nc-dob'), rpExDate:get('pro-nc-expiry'),
         nationality:get('pro-nc-nationality'), phone:get('pro-nc-phone'), company:get('pro-nc-company'),
-        ecNumber:get('pro-nc-ec'), status:get('pro-nc-status'), qidPdf:qidPdf,
+        ecNumber:get('pro-nc-ec'), status:get('pro-nc-status'), qidPdf:qidPdf, changeDate:get('pro-nc-date'),
         createdAt:new Date().toISOString(), updatedAt:new Date().toISOString()
       };
       await proChangeRef().child(qid).set(record);

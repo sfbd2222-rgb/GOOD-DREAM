@@ -603,7 +603,11 @@
   }
   function proScopeId(){
     var raw='';
-    try{ raw=localStorage.getItem('ga_active_license')||localStorage.getItem('ga_company_name')||'default'; }catch(e){ raw='default'; }
+    try{
+      raw=localStorage.getItem('ga_active_license')||'';
+      raw=String(raw).trim().toUpperCase().replace(/\s+/g,'');
+      if(!raw) raw=String(localStorage.getItem('ga_script_url')||localStorage.getItem('ga_company_name')||'default').trim().toUpperCase();
+    }catch(e){ raw='default'; }
     var h1=0,h2=0;
     for(var i=0;i<raw.length;i++){ h1=((h1<<5)-h1+raw.charCodeAt(i))|0; h2=((h2<<7)-h2+raw.charCodeAt(i)*31)|0; }
     return 'lic_'+Math.abs(h1).toString(36)+Math.abs(h2).toString(36);
@@ -2031,6 +2035,24 @@
     }
   }
   document.addEventListener('DOMContentLoaded',function(){ setTimeout(proLoadChangePending,1200); });
+</script>
+
+<script id="pro-scope-watcher">
+  var proLastScope='';
+  setInterval(function(){
+    try{
+      if(typeof proScopeId!=='function') return;
+      var scope=proScopeId();
+      if(scope && scope!==proLastScope){
+        var first=!proLastScope;
+        proLastScope=scope;
+        if(typeof proBindLivePopup==='function') proBindLivePopup();
+        if(typeof proLoadFirebaseAttendance==='function') proLoadFirebaseAttendance();
+        if(typeof proLoadManagerSettings==='function') proLoadManagerSettings();
+        if(typeof proLoadChangePending==='function') proLoadChangePending();
+      }
+    }catch(e){}
+  },2500);
 </script>
 </head>
 <body class="min-h-screen pb-12 selection:bg-gold-500 selection:text-dark-950">

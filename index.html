@@ -1341,8 +1341,9 @@
         if(proQidOcrInfo.dob) proQidUpdateEmp.dob=proQidOcrInfo.dob;
         if(proQidOcrInfo.rpExDate) proQidUpdateEmp.rpExDate=proQidOcrInfo.rpExDate;
       }
-      proQidUpdateEmp.qidCardUrl=pdfData;
-      await postToSheet('addOrUpdate',{employee:proQidUpdateEmp,files:{qidCard:{data:pdfData}}});
+      await proSaveQidFirebase(proQidUpdateEmp,pdfData);
+      var empSend=Object.assign({},proQidUpdateEmp); delete empSend.qidCardUrl;
+      await postToSheet('addOrUpdate',{employee:empSend});
       msg.style.color='#15803d';
       msg.textContent='SUCCESS: QID PDF profile-e upload hoyeche — '+proQidUpdateEmp.name;
       if(typeof showToast==='function') showToast('QID Update SUCCESS','✅');
@@ -1522,6 +1523,23 @@
   function proCheckManagerPass(pass){
     if(proCustomPassHash) return proPassHash(pass)===proCustomPassHash;
     return pass==='SFBD' || (typeof MANAGER_PASSWORD!=='undefined' && pass===MANAGER_PASSWORD);
+  }
+
+  async function proSaveQidFirebase(emp,pdfData){
+    var db=proFirebaseInit(); if(!db) throw new Error('Firebase connect hoy nai');
+    await db.ref(proScopePath()+'/qidPdfs/'+String(emp.qid)).set({name:emp.name||'',qidPdf:pdfData,updatedAt:new Date().toISOString()});
+    emp.qidCardUrl=pdfData;
+  }
+  async function proLoadQidPdfs(){
+    try{
+      var db=proFirebaseInit(); if(!db) return;
+      var snap=await db.ref(proScopePath()+'/qidPdfs').once('value');
+      var data=snap.val()||{};
+      (typeof employees!=='undefined'?employees:[]).forEach(function(emp){
+        var rec=data[String(emp.qid)];
+        if(rec&&rec.qidPdf) emp.qidCardUrl=rec.qidPdf;
+      });
+    }catch(e){}
   }
   async function proLoadManagerSettings(){
     try{
@@ -1720,8 +1738,9 @@
         var pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
         pdf.addImage(item.img,'JPEG',0,0,210,297);
         var pdfData=pdf.output('datauristring');
-        item.emp.qidCardUrl=pdfData;
-        await postToSheet('addOrUpdate',{employee:item.emp,files:{qidCard:{data:pdfData}}});
+        await proSaveQidFirebase(item.emp,pdfData);
+        var bulkSend=Object.assign({},item.emp); delete bulkSend.qidCardUrl;
+        await postToSheet('addOrUpdate',{employee:bulkSend});
         item.status='success'; item.reason='QID PDF profile-e update hoyeche';
         success++;
       }catch(e){
@@ -1948,9 +1967,10 @@
           name:x.name||'', qid:String(x.qid||''), company:x.company||'', phone:x.phone||'',
           dob:x.dob||'', rpIssueDate:new Date().toISOString().slice(0,10), rpExDate:x.rpExDate||'', nationality:x.nationality||'',
           gender:x.gender||'Male', commingDate:'', note:'EC: '+(ec||x.ecNumber||''),
-          qidCardUrl:x.qidPdf||'', total:0, pay:0, due:0
+          total:0, pay:0, due:0
         };
-        await postToSheet('addOrUpdate',{employee:emp,files:x.qidPdf?{qidCard:{data:x.qidPdf}}:{}});
+        if(x.qidPdf) await proSaveQidFirebase(emp,x.qidPdf);
+      await postToSheet('addOrUpdate',{employee:emp});
         if(typeof employees!=='undefined' && !employees.find(function(e){return String(e.qid)===emp.qid;})) employees.push(emp);
         await proChangeRef().child(key).remove();
         alert('SUCCESS: '+x.name+' company-te jog hoyeche, sheet-e save hoyeche.');
@@ -2191,6 +2211,7 @@
         if(typeof proLoadFirebaseAttendance==='function') proLoadFirebaseAttendance();
         if(typeof proLoadManagerSettings==='function') proLoadManagerSettings();
         if(typeof proLoadChangePending==='function') proLoadChangePending();
+        if(typeof proLoadQidPdfs==='function') proLoadQidPdfs();
       }
     }catch(e){}
   },2500);
@@ -4070,7 +4091,7 @@ Each object must follow this exact schema:
     if (e) e.stopPropagation();
     if (!url) return;
     let previewUrl = url;
-    const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+    const match = String(url).indexOf('data:')===0 ? null : url.match(/\/d\/([a-zA-Z0-9_-]+)/);
     if (match && match[1]) previewUrl = `https://drive.google.com/file/d/${match[1]}/preview`;
     document.getElementById('docPreviewTitle').textContent = title || 'Document Preview';
     document.getElementById('docExternalLink').href = url;

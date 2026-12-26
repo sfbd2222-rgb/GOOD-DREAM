@@ -1452,7 +1452,7 @@
       var outCanvas=document.createElement('canvas');
       cv.imshow(outCanvas,rgb);
       srcTri.delete(); dstTri.delete(); M.delete(); dst.delete(); rgb.delete();
-      return outCanvas.toDataURL('image/jpeg',0.94);
+      return outCanvas.toDataURL('image/jpeg',0.82);
     }finally{
       src.delete(); gray.delete(); blur.delete(); edges.delete();
       contours.delete(); hierarchy.delete();
@@ -1562,7 +1562,7 @@
       document.getElementById('pro-mgr-new-pass').value='';
       document.getElementById('pro-mgr-confirm-pass').value='';
     }catch(e){
-      msg.style.color='#dc2626'; msg.textContent='SAVE HOI NAI: Firebase-e save hoy nai. Internet check koro.';
+      msg.style.color='#dc2626'; msg.textContent='SAVE HOI NAI: Firebase-e save hoy nai. '+(e&&e.message?e.message:'Internet check koro.');
     }
   }
   function proSetupManagerSettingsCard(){
@@ -2080,12 +2080,12 @@
     return new Promise(function(resolve,reject){
       var img=new Image();
       img.onload=function(){
-        var maxW=1100, scale=Math.min(1,maxW/img.naturalWidth);
+        var maxW=900, scale=Math.min(1,maxW/img.naturalWidth);
         var canvas=document.createElement('canvas');
         canvas.width=Math.round(img.naturalWidth*scale);
         canvas.height=Math.round(img.naturalHeight*scale);
         canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
-        resolve(canvas.toDataURL('image/jpeg',0.85));
+        resolve(canvas.toDataURL('image/jpeg',0.75));
       };
       img.onerror=reject;
       img.src=URL.createObjectURL(file);

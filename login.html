@@ -1,0 +1,72 @@
+<!-- SFBD Login Page — alada file. Design change korte sudhu ei file update koro, index.html lagbe na. -->
+<div id="licenseLoginModal" class="hidden" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(1000px 560px at 88% -12%,rgba(212,175,55,.32),transparent 58%),radial-gradient(760px 520px at -5% 112%,rgba(30,64,175,.42),transparent 58%),linear-gradient(155deg,#040a16 0%,#081426 52%,#0d2242 100%);font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif">
+  <style>
+    #licenseLoginModal.hidden{display:none!important}
+    #licenseLoginModal *{box-sizing:border-box}
+    .sfbd-card{width:100%;max-width:540px;background:linear-gradient(180deg,#ffffff,#f8fafc);border-radius:26px;overflow:hidden;box-shadow:0 34px 90px rgba(0,0,0,.55),0 0 0 1px rgba(212,175,55,.45)}
+    .sfbd-head{background:radial-gradient(520px 200px at 92% -40px,rgba(250,204,21,.34),transparent 62%),linear-gradient(135deg,#071224,#10294e 62%,#5c4705);padding:30px 28px 24px;text-align:center;color:#fff}
+    .sfbd-logo{width:78px;height:78px;margin:0 auto 14px;border-radius:22px;background:linear-gradient(145deg,#8a6d1f,#d4af37 52%,#f6e27a);display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:900;letter-spacing:.5px;color:#081426;border:3px solid rgba(255,255,255,.85);box-shadow:0 18px 38px rgba(0,0,0,.42)}
+    .sfbd-title{font-size:22px;font-weight:900;letter-spacing:2.2px;line-height:1.25}
+    .sfbd-sub{font-size:13px;font-weight:600;color:#c7d2e4;margin-top:7px;letter-spacing:.4px}
+    .sfbd-badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+    .sfbd-badge{font-size:11px;font-weight:800;letter-spacing:.6px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);color:#e8eef8}
+    .sfbd-body{padding:24px 26px 26px}
+    .sfbd-plans-title{text-align:center;font-size:11.5px;font-weight:900;letter-spacing:2.4px;color:#8a6d1f;margin-bottom:12px}
+    .sfbd-plans{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .sfbd-plan{border-radius:20px;padding:20px 14px 18px;text-align:center;position:relative;overflow:hidden;background:linear-gradient(165deg,#0d2242,#050d1c);border:1.5px solid rgba(212,175,55,.42);box-shadow:0 14px 30px rgba(8,20,38,.22)}
+    .sfbd-plan.premium{background:linear-gradient(165deg,#3d2f06,#0d2242 72%);border:2px solid #d4af37}
+    .sfbd-plan-name{font-size:10.5px;font-weight:900;letter-spacing:2.2px;color:#9fb0c9}
+    .sfbd-plan.premium .sfbd-plan-name{color:#f0d47a;margin-top:10px}
+    .sfbd-plan-access{font-size:14px;font-weight:900;letter-spacing:1px;color:#f6e27a;margin-top:5px}
+    .sfbd-price{margin:15px 0 12px;padding:11px 6px;border-radius:14px;background:rgba(212,175,55,.13);border:1px solid rgba(212,175,55,.5);font-size:25px;font-weight:900;color:#fbeea8;letter-spacing:.5px}
+    .sfbd-plan-note{font-size:12px;font-weight:800;color:#7ee2a8}
+    .sfbd-plan.premium .sfbd-plan-note{color:#f6e27a}
+    .sfbd-best{position:absolute;top:0;right:0;background:linear-gradient(135deg,#b8912a,#f6e27a);color:#081426;font-size:10px;font-weight:900;letter-spacing:1px;padding:6px 11px;border-bottom-left-radius:13px}
+    .sfbd-divider{display:flex;align-items:center;gap:12px;margin:24px 0 18px;color:#94a3b8;font-size:11px;font-weight:900;letter-spacing:2px}
+    .sfbd-divider:before,.sfbd-divider:after{content:'';flex:1;height:1.5px;background:#e5ebf3}
+    .sfbd-label{display:block;font-size:13px;font-weight:900;color:#1e293b;margin-bottom:9px;letter-spacing:.3px}
+    .sfbd-input{width:100%;padding:16px;border:2px solid #dbe3ee;border-radius:16px;background:#fbfdff;font-size:15px;font-weight:800;text-align:center;letter-spacing:1.8px;text-transform:uppercase;outline:none;color:#0f2040;transition:border-color .15s,box-shadow .15s}
+    .sfbd-input::placeholder{color:#a8b6ca}
+    .sfbd-input:focus{border-color:#b8912a;box-shadow:0 0 0 4px rgba(212,175,55,.22);background:#fff}
+    .sfbd-btn{width:100%;margin-top:15px;padding:17px;border:0;border-radius:16px;background:linear-gradient(135deg,#8a6d1f,#d4af37 55%,#f6e27a);color:#081426;font-weight:900;font-size:15px;letter-spacing:1.4px;cursor:pointer;box-shadow:0 16px 32px rgba(184,145,42,.38);transition:transform .12s,box-shadow .12s}
+    .sfbd-btn:hover{box-shadow:0 20px 38px rgba(184,145,42,.48)}
+    .sfbd-btn:active{transform:scale(.99)}
+    .sfbd-foot{text-align:center;font-size:12px;font-weight:700;color:#94a3b8;margin-top:16px;line-height:1.6}
+    @media(max-width:480px){.sfbd-body{padding:20px 18px 22px}.sfbd-head{padding:26px 18px 20px}.sfbd-title{font-size:19px}.sfbd-price{font-size:21px}}
+  </style>
+  <div class="sfbd-card">
+    <div class="sfbd-head">
+      <div class="sfbd-logo">SFBD</div>
+      <div class="sfbd-title">SFBD MANAGEMENT SYSTEM</div>
+      <div class="sfbd-sub">Staff &nbsp;•&nbsp; QID &nbsp;•&nbsp; Company &nbsp;•&nbsp; Due &nbsp;•&nbsp; Payment</div>
+      <div class="sfbd-badges">
+        <span class="sfbd-badge">☁️ CLOUD SYNC</span>
+        <span class="sfbd-badge">🔒 SECURE LOGIN</span>
+        <span class="sfbd-badge">📱 MOBILE + COMPUTER</span>
+      </div>
+    </div>
+    <div class="sfbd-body">
+      <div class="sfbd-plans-title">OFFICIAL SUBSCRIPTION PLANS</div>
+      <div class="sfbd-plans">
+        <div class="sfbd-plan">
+          <div class="sfbd-plan-name">STANDARD PLAN</div>
+          <div class="sfbd-plan-access">1 YEAR ACCESS</div>
+          <div class="sfbd-price">365 QAR</div>
+          <div class="sfbd-plan-note">✓ Full Cloud Sync</div>
+        </div>
+        <div class="sfbd-plan premium">
+          <div class="sfbd-best">BEST VALUE</div>
+          <div class="sfbd-plan-name">PREMIUM PLAN</div>
+          <div class="sfbd-plan-access">2 YEARS ACCESS</div>
+          <div class="sfbd-price">700 QAR</div>
+          <div class="sfbd-plan-note">🔥 Save Big Value</div>
+        </div>
+      </div>
+      <div class="sfbd-divider">LICENSE LOGIN</div>
+      <label class="sfbd-label" for="licenseKeyBox">🔑 Enter License Key *</label>
+      <input type="text" id="licenseKeyBox" class="sfbd-input" placeholder="E.G. SFBD-2026-8880-A92A" autocomplete="off" onkeydown="if(event.key==='Enter')checkLicenseKeyServer()">
+      <button type="button" class="sfbd-btn" onclick="checkLicenseKeyServer()">🔐 VERIFY &amp; CONNECT SYSTEM</button>
+      <div class="sfbd-foot">License key na thakle admin-er sathe jogajog koro.<br>© SFBD Management System</div>
+    </div>
+  </div>
+</div>

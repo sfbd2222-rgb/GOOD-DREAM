@@ -1790,7 +1790,7 @@
 <script>function proCopyText(t,m){ if(navigator.clipboard) navigator.clipboard.writeText(t); if(typeof showToast==='function') showToast(m,'✅'); }</script>
 
 <script id="pro-employee-change">
-  var proChangeItems=[], proNewFront=null, proNewBack=null, proChangeEditKey=null;
+  var proChangeItems=[], proNewFront=null, proNewBack=null, proChangeEditKey=null, proNewFormattedQid='', proNewChangeShot='', proNewApproveShot='';
   function proFmtDateDMY(v){
     if(!v) return '—';
     var d=new Date(v);
@@ -1830,14 +1830,23 @@
       var opts=PRO_CHANGE_STATUSES.map(function(st){
         return '<option value="'+st+'"'+(x.status===st?' selected':'')+'>'+st+'</option>';
       }).join('');
-      return '<div style="border:1.5px solid #dbe3ee;border-radius:18px;padding:16px;background:rgba(248,250,252,.6)">'
-        +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div>'
-        +'<div style="font-size:16.5px;font-weight:900">'+(x.name||'—')+'</div>'
-        +'<div style="font-size:13px;font-weight:700;opacity:.75">QID: '+(x.qid||'—')+' • '+(x.company||'—')+'</div>'
+      var initials=String(x.name||'?').trim().split(/\s+/).slice(0,2).map(function(w){return w[0];}).join('').toUpperCase();
+      var stepIdx=PRO_CHANGE_STATUSES.indexOf(x.status);
+      var steps=['Change Dala','Company Approve','Contract','Payment','Confirm'].map(function(st,i){
+        var done=x.status!=='Change Reject'&&i<=stepIdx;
+        return '<span style="flex:1;text-align:center;padding:6px 2px;border-radius:9px;font-size:10.5px;font-weight:900;background:'+(done?'linear-gradient(135deg,#15803d,#22c55e)':'#e8edf5')+';color:'+(done?'#fff':'#64748b')+'">'+st+'</span>';
+      }).join('');
+      return '<div style="border:1.5px solid #dbe3ee;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 10px 28px rgba(15,32,64,.08)">'
+        +'<div style="background:radial-gradient(420px 160px at 92% -30px,rgba(250,204,21,.35),transparent 60%),linear-gradient(135deg,#0a1830,#14315e 60%,#6d5206);color:#fff;padding:16px">'
+        +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="display:flex;gap:13px;align-items:center">'
+        +'<div style="width:54px;height:54px;border-radius:16px;background:linear-gradient(135deg,#ca8a04,#facc15);color:#0b1220;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;border:3px solid rgba(255,255,255,.7)">'+initials+'</div><div>'
+        +'<div style="font-size:17px;font-weight:900;color:#fff">'+(x.name||'—')+'</div>'
+        +'<div style="font-size:13px;font-weight:700;color:#cbd5e1">QID: '+(x.qid||'—')+' • '+(x.company||'—')+'</div></div></div>'
         +'<div style="display:inline-block;margin-top:7px;padding:6px 12px;border-radius:99px;background:#dbeafe;color:#1d4ed8;font-weight:900;font-size:12.5px">Change Dala: '+proFmtDateDMY(x.changeDate||x.createdAt)+'</div>'
         +'<div style="font-size:13px;font-weight:700;opacity:.75;margin-top:6px">Phone: '+(x.phone||'—')+' • DOB: '+(x.dob||'—')+' • Expiry: '+(x.rpExDate||'—')+' • '+(x.nationality||'')+'</div>'
         +'</div><span style="height:fit-content;padding:6px 12px;border-radius:99px;background:'+(x.status==='Change Reject'?'#fee2e2':'#fef3c7')+';color:'+(x.status==='Change Reject'?'#991b1b':'#92400e')+';font-weight:900;font-size:12px">'+(x.status||'')+'</span></div>'
-        +(x.rejectReason?'<div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1.5px solid #fca5a5;color:#991b1b;font-weight:800;font-size:13px">Reject Karon: '+x.rejectReason+'</div>':'')
+        +'</div><div style="padding:14px 16px 16px"><div style="display:flex;gap:5px;margin-bottom:12px">'+steps+'</div>'
+        +(x.rejectReason?'<div style="margin-bottom:10px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1.5px solid #fca5a5;color:#991b1b;font-weight:800;font-size:13px">Reject Karon: '+x.rejectReason+'</div>':'')
         +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:13px">'
         +'<label style="font-weight:800;font-size:12.5px">EC Number<input id="pro-ec-'+x._key+'" value="'+(x.ecNumber||'')+'" placeholder="EC Number likho" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
         +'<label style="font-weight:800;font-size:12.5px">Change Status<select id="pro-status-'+x._key+'" onchange="document.getElementById(\'pro-reject-wrap-'+x._key+'\').style.display=this.value===\'Change Reject\'?\'block\':\'none\'" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700">'+opts+'</select></label>'
@@ -1846,10 +1855,17 @@
         +'<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:13px">'
         +'<button type="button" onclick="proUpdateChangeStatus(\''+x._key+'\')" style="flex:1;min-width:150px;padding:12px;border-radius:12px;border:0;background:#1d4ed8;color:#fff;font-weight:900;cursor:pointer">Status Update</button>'
         +(x.qidPdf?'<button type="button" onclick="proViewChangeQid(\''+x._key+'\')" style="padding:12px 16px;border-radius:12px;border:0;background:#0f2040;color:#fff;font-weight:900;cursor:pointer">QID Dekho</button>':'')
+        +(x.changeScreenshot?'<button type="button" onclick="proViewChangeShot(\''+x._key+'\',\'change\')" style="padding:12px 16px;border-radius:12px;border:0;background:#dbeafe;color:#1d4ed8;font-weight:900;cursor:pointer">Change Screenshot</button>':'')
+        +(x.approveScreenshot?'<button type="button" onclick="proViewChangeShot(\''+x._key+'\',\'approve\')" style="padding:12px 16px;border-radius:12px;border:0;background:#dcfce7;color:#14532d;font-weight:900;cursor:pointer">Approve Screenshot</button>':'')
         +'<button type="button" onclick="proOpenNewChange(\''+x._key+'\')" style="padding:12px 16px;border-radius:12px;border:0;background:#fef3c7;color:#92400e;font-weight:900;cursor:pointer">Edit</button>'
         +'<button type="button" onclick="proDeleteChange(\''+x._key+'\')" style="padding:12px 16px;border-radius:12px;border:0;background:#fee2e2;color:#991b1b;font-weight:900;cursor:pointer">Delete</button>'
-        +'</div></div>';
+        +'</div></div></div>';
     }).join('');
+  }
+  function proViewChangeShot(key,which){
+    var x=proChangeItems.find(function(i){return i._key===key;});
+    var url=x?(which==='approve'?x.approveScreenshot:x.changeScreenshot):'';
+    if(url&&typeof openDocPreview==='function') openDocPreview(url,(which==='approve'?'Approve':'Change')+' Screenshot - '+x.name);
   }
   function proViewChangeQid(key){
     var x=proChangeItems.find(function(i){return i._key===key;});
@@ -1889,7 +1905,7 @@
     }
   }
   function proOpenNewChange(editKey){
-    proNewFront=null; proNewBack=null; proChangeEditKey=editKey||null;
+    proNewFront=null; proNewBack=null; proChangeEditKey=editKey||null; proNewFormattedQid=''; proNewChangeShot=''; proNewApproveShot='';
     var old=document.getElementById('pro-new-change-modal'); if(old) old.remove();
     var companies=[];
     (typeof employees!=='undefined'?employees:[]).forEach(function(e){
@@ -1909,6 +1925,11 @@
       +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'
       +'<label style="display:block;padding:16px;border:2px dashed #93c5fd;border-radius:16px;background:#eff6ff;text-align:center;font-weight:900;color:#1d4ed8;cursor:pointer">Front Side Photo<input id="pro-nc-front" type="file" accept="image/*" capture="environment" style="display:none"><div id="pro-nc-front-prev" style="margin-top:10px"></div></label>'
       +'<label style="display:block;padding:16px;border:2px dashed #c4b5fd;border-radius:16px;background:#f5f3ff;text-align:center;font-weight:900;color:#7c3aed;cursor:pointer">Back Side Photo<input id="pro-nc-back" type="file" accept="image/*" capture="environment" style="display:none"><div id="pro-nc-back-prev" style="margin-top:10px"></div></label>'
+      +'</div>'
+      +'<label style="display:block;margin-top:12px;padding:15px;border:2px dashed #86efac;border-radius:16px;background:#f0fdf4;text-align:center;font-weight:900;color:#14532d;cursor:pointer">Formatted QID PDF/Image Direct Upload<input id="pro-nc-formatted" type="file" accept="application/pdf,image/*" style="display:none"><div style="font-size:12px;font-weight:700;color:#64748b;margin-top:4px">Age theke sajano QID thakle direct dao, information pore nibe</div><div id="pro-nc-formatted-prev" style="margin-top:8px"></div></label>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">'
+      +'<label style="display:block;padding:14px;border:2px dashed #93c5fd;border-radius:16px;background:#eff6ff;text-align:center;font-weight:900;color:#1d4ed8;cursor:pointer;font-size:13.5px">Change Dalar Screenshot<input id="pro-nc-change-shot" type="file" accept="image/*" style="display:none"><div id="pro-nc-change-shot-prev" style="margin-top:8px"></div></label>'
+      +'<label style="display:block;padding:14px;border:2px dashed #86efac;border-radius:16px;background:#f0fdf4;text-align:center;font-weight:900;color:#14532d;cursor:pointer;font-size:13.5px">Employee Approve Screenshot<input id="pro-nc-approve-shot" type="file" accept="image/*" style="display:none"><div id="pro-nc-approve-shot-prev" style="margin-top:8px"></div></label>'
       +'</div>'
       +'<div id="pro-nc-msg" style="margin-top:12px;font-weight:800;font-size:13.5px;color:#334155"></div>'
       +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px">'
@@ -1956,6 +1977,17 @@
         if(ex.qidPdf) document.getElementById('pro-nc-msg').textContent='QID photo age thekei ache. Notun photo na dile purano-tai thakbe.';
       }
     }
+    document.getElementById('pro-nc-formatted').onchange=function(ev){ var f=ev.target.files&&ev.target.files[0]; if(f) proHandleFormattedQid(f); };
+    var shotHandle=function(inputId,prevId,which){
+      document.getElementById(inputId).onchange=async function(ev){
+        var f=ev.target.files&&ev.target.files[0]; if(!f) return;
+        var dataUrl=await proCompressImage(f);
+        if(which==='change') proNewChangeShot=dataUrl; else proNewApproveShot=dataUrl;
+        document.getElementById(prevId).innerHTML='<img src="'+dataUrl+'" style="width:100%;border-radius:12px;border:1.5px solid #e2e8f0">';
+      };
+    };
+    shotHandle('pro-nc-change-shot','pro-nc-change-shot-prev','change');
+    shotHandle('pro-nc-approve-shot','pro-nc-approve-shot-prev','approve');
     document.getElementById('pro-nc-save').onclick=proSaveNewChange;
   }
   async function proReadNewChangeInfo(dataUrl){
@@ -1982,6 +2014,52 @@
       if(msg){ msg.style.color='#b45309'; msg.textContent='Auto pora jay nai, information haate likho.'; }
     }
   }
+
+  function proCompressImage(file){
+    return new Promise(function(resolve,reject){
+      var img=new Image();
+      img.onload=function(){
+        var maxW=1100, scale=Math.min(1,maxW/img.naturalWidth);
+        var canvas=document.createElement('canvas');
+        canvas.width=Math.round(img.naturalWidth*scale);
+        canvas.height=Math.round(img.naturalHeight*scale);
+        canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL('image/jpeg',0.85));
+      };
+      img.onerror=reject;
+      img.src=URL.createObjectURL(file);
+    });
+  }
+  async function proHandleFormattedQid(file){
+    var msg=document.getElementById('pro-nc-msg');
+    var prev=document.getElementById('pro-nc-formatted-prev');
+    if(msg) msg.textContent='Formatted QID pora hocche...';
+    try{
+      if(file.type==='application/pdf'){
+        var buf=await file.arrayBuffer();
+        var bytes=new Uint8Array(buf), bin='';
+        for(var i=0;i<bytes.length;i+=8192) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+        proNewFormattedQid='data:application/pdf;base64,'+btoa(bin);
+        if(typeof proLoadPdfJs==='function'){
+          await proLoadPdfJs();
+          var pdf=await pdfjsLib.getDocument({data:buf}).promise;
+          var page=await pdf.getPage(1);
+          var vp=page.getViewport({scale:2});
+          var canvas=document.createElement('canvas');
+          canvas.width=vp.width; canvas.height=vp.height;
+          await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+          await proReadNewChangeInfo(canvas.toDataURL('image/jpeg',0.9));
+        }
+      }else{
+        proNewFormattedQid=await proCompressImage(file);
+        prev.innerHTML='<img src="'+proNewFormattedQid+'" style="width:100%;border-radius:12px">';
+        await proReadNewChangeInfo(proNewFormattedQid);
+      }
+      if(msg){ msg.style.color='#15803d'; msg.textContent='Formatted QID newa hoyeche, information pore bosano hoyeche. Vul thakle thik kore dio.'; }
+    }catch(e){
+      if(msg){ msg.style.color='#b45309'; msg.textContent='Formatted QID pora jay nai, information haate likho.'; }
+    }
+  }
   async function proSaveNewChange(){
     var get=function(id){ return document.getElementById(id).value.trim(); };
     var msg=document.getElementById('pro-nc-msg');
@@ -1995,8 +2073,8 @@
     }
     btn.disabled=true; btn.textContent='Save hocche...';
     try{
-      var qidPdf='';
-      if(proNewFront||proNewBack){
+      var qidPdf=proNewFormattedQid||'';
+      if(!qidPdf&&(proNewFront||proNewBack)){
         if(typeof window.jspdf==='undefined'){
           await new Promise(function(resolve,reject){
             var sc=document.createElement('script');
@@ -2014,12 +2092,14 @@
       var record={
         qid:qid, name:get('pro-nc-name'), dob:get('pro-nc-dob'), rpExDate:get('pro-nc-expiry'),
         nationality:get('pro-nc-nationality'), phone:get('pro-nc-phone'), company:get('pro-nc-company'),
-        ecNumber:get('pro-nc-ec'), status:get('pro-nc-status'), qidPdf:qidPdf, changeDate:get('pro-nc-date'),
+        ecNumber:get('pro-nc-ec'), status:get('pro-nc-status'), qidPdf:qidPdf, changeDate:get('pro-nc-date'), changeScreenshot:proNewChangeShot||'', approveScreenshot:proNewApproveShot||'',
         createdAt:new Date().toISOString(), updatedAt:new Date().toISOString()
       };
       if(proChangeEditKey){
         var oldRec=proChangeItems.find(function(i){return i._key===proChangeEditKey;})||{};
         if(!record.qidPdf) record.qidPdf=oldRec.qidPdf||'';
+        if(!record.changeScreenshot) record.changeScreenshot=oldRec.changeScreenshot||'';
+        if(!record.approveScreenshot) record.approveScreenshot=oldRec.approveScreenshot||'';
         record.createdAt=oldRec.createdAt||record.createdAt;
         if(oldRec.status==='Change Reject'){ record.status='Change Reject'; record.rejectReason=oldRec.rejectReason||''; }
         if(proChangeEditKey!==qid) await proChangeRef().child(proChangeEditKey).remove();

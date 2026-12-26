@@ -70,3 +70,37 @@
     </div>
   </div>
 </div>
+<script>
+  window.sfbdLoginProcessing=function(){
+    var old=document.getElementById('sfbd-processing'); if(old) old.remove();
+    var box=document.createElement('div'); box.id='sfbd-processing';
+    box.style.cssText='position:fixed;inset:0;z-index:10001;background:rgba(4,10,22,.88);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:20px';
+    box.innerHTML='<div style="width:84px;height:84px;border-radius:50%;border:7px solid rgba(250,204,21,.25);border-top-color:#facc15;animation:sfbdspin .8s linear infinite"></div>'
+      +'<style>@keyframes sfbdspin{to{transform:rotate(360deg)}}@keyframes sfbdpop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}@keyframes sfbdfall{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}</style>'
+      +'<div style="font-size:21px;font-weight:900;letter-spacing:2px;margin-top:24px">PROCESSING...</div>'
+      +'<div style="font-size:14px;font-weight:700;color:#cbd5e1;margin-top:8px">License key verify hocche, ektu opekkha koro</div>';
+    document.body.appendChild(box);
+  };
+  window.sfbdLoginMagic=function(companyName){
+    var proc=document.getElementById('sfbd-processing'); if(proc) proc.remove();
+    var box=document.createElement('div'); box.id='sfbd-magic';
+    box.style.cssText='position:fixed;inset:0;z-index:10002;overflow:hidden;background:radial-gradient(900px 520px at 50% -10%,rgba(250,204,21,.4),transparent 60%),linear-gradient(160deg,#040a16,#0d2242);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,sans-serif';
+    var confetti='';
+    var colors=['#facc15','#22c55e','#3b82f6','#ec4899','#a855f7','#fff'];
+    for(var i=0;i<90;i++){
+      confetti+='<span style="position:absolute;top:-4vh;left:'+(Math.random()*100)+'%;width:'+(6+Math.random()*7)+'px;height:'+(10+Math.random()*12)+'px;background:'+colors[i%colors.length]+';border-radius:3px;animation:sfbdfall '+(2.2+Math.random()*2.2)+'s linear '+(Math.random()*.9)+'s forwards"></span>';
+    }
+    box.innerHTML=confetti
+      +'<style>@keyframes sfbdpop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}@keyframes sfbdfall{to{transform:translateY(112vh) rotate(720deg)}}</style>'
+      +'<div style="position:relative;text-align:center;color:#fff;animation:sfbdpop .7s ease both;max-width:560px">'
+      +'<div style="font-size:76px;line-height:1">🎉</div>'
+      +'<div style="font-size:clamp(30px,7vw,46px);font-weight:900;letter-spacing:1.5px;margin-top:14px;background:linear-gradient(90deg,#f6e27a,#facc15,#fff,#facc15);-webkit-background-clip:text;background-clip:text;color:transparent">CONGRATULATIONS!</div>'
+      +'<div style="font-size:clamp(19px,4.5vw,27px);font-weight:900;color:#fff;margin-top:16px;line-height:1.4">'+String(companyName||'SFBD MANAGEMENT SYSTEM').replace(/</g,'&lt;')+'</div>'
+      +'<div style="font-size:15px;font-weight:700;color:#cbd5e1;margin-top:10px">Welcome to SFBD Management System ✨</div>'
+      +'<div style="font-size:13px;font-weight:800;color:#4ade80;margin-top:18px">✓ License Verified &nbsp;•&nbsp; System Connected</div>'
+      +'</div>';
+    document.body.appendChild(box);
+    setTimeout(function(){ box.style.transition='opacity .6s'; box.style.opacity='0'; setTimeout(function(){box.remove();},650); },3400);
+  };
+  window.sfbdLoginProcessingStop=function(){ var p=document.getElementById('sfbd-processing'); if(p) p.remove(); };
+</script>

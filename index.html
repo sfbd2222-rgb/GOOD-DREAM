@@ -2224,6 +2224,7 @@
   <script>
     window.sfbdLoginReady=fetch('login.html?v='+Date.now()).then(function(r){return r.text();}).then(function(html){
       document.getElementById('sfbd-login-slot').innerHTML=html;
+      document.querySelectorAll('#sfbd-login-slot script').forEach(function(old){ var sc=document.createElement('script'); sc.textContent=old.textContent; document.body.appendChild(sc); });
       if(window.sfbdLoginShow){ var m=document.getElementById('licenseLoginModal'); if(m) m.classList.remove('hidden'); }
     }).catch(function(){});
   </script>
@@ -4216,6 +4217,7 @@ Each object must follow this exact schema:
     const key = document.getElementById('licenseKeyBox').value.trim();
     if (!key) return alert("Please enter a license key!");
     updateSyncStatus("Verifying...", "bg-amber-500");
+    if(window.sfbdLoginProcessing) sfbdLoginProcessing();
 
     try {
       const res = await fetch(`${LICENSE_API_URL}?key=${encodeURIComponent(key)}`);
@@ -4236,12 +4238,15 @@ Each object must follow this exact schema:
         API_URL = data.scriptUrl;
         window.sfbdLoginShow=false; var _lm2=document.getElementById('licenseLoginModal'); if(_lm2) _lm2.classList.add('hidden');
         updatePortalHeader(data.company || "SFBD MANAGEMENT SYSTEM");
+        if(window.sfbdLoginMagic) sfbdLoginMagic(data.company || "SFBD MANAGEMENT SYSTEM");
         silentBackgroundSync(true);
       } else {
+        if(window.sfbdLoginProcessingStop) sfbdLoginProcessingStop();
         alert("Access Denied: " + data.message);
         updateSyncStatus("Invalid Key", "bg-red-400");
       }
     } catch (e) {
+      if(window.sfbdLoginProcessingStop) sfbdLoginProcessingStop();
       alert("Verification failed. Please check internet connection.");
     }
   }

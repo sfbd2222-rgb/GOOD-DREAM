@@ -1,12 +1,12 @@
 {
   "name": "SFBD Management System",
   "short_name": "SFBD",
-  "description": "Staff, QID, Company, Due and Payment Management",
+  "description": "Staff, QID, Company, Due and Payment Management System",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b1220",
-  "theme_color": "#0b1220",
+  "background_color": "#0a1830",
+  "theme_color": "#0a1830",
   "icons": [
     {
       "src": "icon-192.png",
@@ -20,5 +20,12 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
+  ],
+  "lang": "en",
+  "dir": "ltr",
+  "orientation": "portrait-primary",
+  "categories": [
+    "business",
+    "productivity"
   ]
 }

@@ -1842,6 +1842,8 @@
     }
   }
   function proRenderChangePending(){
+    var active=document.activeElement;
+    if(active&&active.id&&active.id.indexOf('pro-')===0&&/INPUT|SELECT|TEXTAREA/.test(active.tagName)) return;
     var list=document.getElementById('pro-change-list'); if(!list) return;
     var q=String((document.getElementById('pro-change-search')||{}).value||'').toLowerCase();
     var items=proChangeItems.filter(function(x){
@@ -1878,14 +1880,14 @@
         +(x.rejectReason?'<div style="margin-bottom:10px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1.5px solid #fca5a5;color:#991b1b;font-weight:800;font-size:13px">Reject Karon: '+x.rejectReason+'</div>':'')
         +'<div style="font-size:12px;font-weight:900;letter-spacing:1.6px;color:#8a6d1f;margin:4px 0 2px">CHANGE INFORMATION</div>'
         +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:8px;background:#f8fafc;border:1.5px solid #e8edf5;border-radius:16px;padding:14px">'
-        +'<label style="font-weight:800;font-size:12.5px">EC Number<input id="pro-ec-'+x._key+'" value="'+(x.ecNumber||'')+'" placeholder="EC Number likho" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
-        +'<label style="font-weight:800;font-size:12.5px">Change Status<select id="pro-status-'+x._key+'" onchange="document.getElementById(\'pro-reject-wrap-'+x._key+'\').style.display=this.value===\'Change Reject\'?\'block\':\'none\'" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700">'+opts+'</select></label>'
+        +'<label style="font-weight:800;font-size:12.5px">EC Number<input id="pro-ec-'+x._key+'" onchange="proAutoSaveChange(\''+x._key+'\')" value="'+(x.ecNumber||'')+'" placeholder="EC Number likho" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
+        +'<label style="font-weight:800;font-size:12.5px">Change Status<select id="pro-status-'+x._key+'" onchange="document.getElementById(\'pro-reject-wrap-'+x._key+'\').style.display=this.value===\'Change Reject\'?\'block\':\'none\';if(this.value!==\'Change Confirmed\'&&this.value!==\'Change Reject\')proAutoSaveChange(\''+x._key+'\')" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700">'+opts+'</select></label>'
         +'<label id="pro-reject-wrap-'+x._key+'" style="display:'+(x.status==='Change Reject'?'block':'none')+';font-weight:800;font-size:12.5px;color:#991b1b">Reject Karon Likho<input id="pro-reject-'+x._key+'" value="'+(x.rejectReason||'')+'" placeholder="Ken reject holo likho" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700;border:1.5px solid #fca5a5"></label>'
-        +'<label style="font-weight:800;font-size:12.5px">Note<input id="pro-note-'+x._key+'" value="'+String(x.changeNote||'').replace(/"/g,'&quot;')+'" placeholder="Note likhe rakho" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
-        +'<label style="font-weight:800;font-size:12.5px">Notice Period End Date<input id="pro-notice-'+x._key+'" type="date" value="'+(x.noticeEndDate||'')+'" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
-        +'<label style="font-weight:800;font-size:12.5px">VP Number<input id="pro-vp-'+x._key+'" value="'+(x.vpNumber||'')+'" placeholder="VP Number likho" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
-        +'<label style="font-weight:800;font-size:12.5px">Mot Pabo (QAR)<input id="pro-total-'+x._key+'" type="number" value="'+(x.totalAmount||'')+'" placeholder="0" oninput="proCalcBaki(\''+x._key+'\')" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
-        +'<label style="font-weight:800;font-size:12.5px">Diche (QAR)<input id="pro-paid-'+x._key+'" type="number" value="'+(x.paidAmount||'')+'" placeholder="0" oninput="proCalcBaki(\''+x._key+'\')" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
+        +'<label style="font-weight:800;font-size:12.5px">Note<input id="pro-note-'+x._key+'" onchange="proAutoSaveChange(\''+x._key+'\')" value="'+String(x.changeNote||'').replace(/"/g,'&quot;')+'" placeholder="Note likhe rakho" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
+        +'<label style="font-weight:800;font-size:12.5px">Notice Period End Date<input id="pro-notice-'+x._key+'" onchange="proAutoSaveChange(\''+x._key+'\')" type="date" value="'+(x.noticeEndDate||'')+'" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
+        +'<label style="font-weight:800;font-size:12.5px">VP Number<input id="pro-vp-'+x._key+'" onchange="proAutoSaveChange(\''+x._key+'\')" value="'+(x.vpNumber||'')+'" placeholder="VP Number likho" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
+        +'<label style="font-weight:800;font-size:12.5px">Mot Pabo (QAR)<input id="pro-total-'+x._key+'" onchange="proAutoSaveChange(\''+x._key+'\')" type="number" value="'+(x.totalAmount||'')+'" placeholder="0" oninput="proCalcBaki(\''+x._key+'\')" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
+        +'<label style="font-weight:800;font-size:12.5px">Diche (QAR)<input id="pro-paid-'+x._key+'" onchange="proAutoSaveChange(\''+x._key+'\')" type="number" value="'+(x.paidAmount||'')+'" placeholder="0" oninput="proCalcBaki(\''+x._key+'\')" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
         +'<label style="font-weight:800;font-size:12.5px;color:#b91c1c">Pawna Baki (QAR)<input id="pro-baki-'+x._key+'" type="number" readonly value="'+Math.max(0,(Number(x.totalAmount)||0)-(Number(x.paidAmount)||0))+'" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:900;background:#fef2f2;border:1.5px solid #fca5a5;color:#b91c1c"></label>'
         +'</div>'
         +'<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:13px">'
@@ -1972,6 +1974,38 @@
     if(!confirm('Ei change pending delete korba?')) return;
     try{ await proChangeRef().child(key).remove(); proLoadChangePending(); }
     catch(e){ alert('Delete hoi nai.'); }
+  }
+
+  var proAutoSaveTimer=null;
+  function proAutoSaveChange(key){
+    clearTimeout(proAutoSaveTimer);
+    proAutoSaveTimer=setTimeout(async function(){
+      var x=proChangeItems.find(function(i){return i._key===key;}); if(!x) return;
+      var get=function(id){var el=document.getElementById(id+key);return el?el.value.trim():'';};
+      var totalAmount=Number(get('pro-total-'))||0, paidAmount=Number(get('pro-paid-'))||0;
+      var patch={
+
+          ecNumber:get('pro-ec-'), status:document.getElementById('pro-status-'+key).value,
+          changeNote:get('pro-note-'), noticeEndDate:get('pro-notice-'), vpNumber:get('pro-vp-'),
+          totalAmount:totalAmount, paidAmount:paidAmount, bakiAmount:Math.max(0,totalAmount-paidAmount),
+          updatedAt:new Date().toISOString()
+        };
+      for(var attempt=0;attempt<3;attempt++){
+        try{
+          await proChangeRef().child(key).update(patch);
+          var verify=await proChangeRef().child(key).once('value');
+          if(!verify.val()) throw new Error('verify fail');
+          break;
+        }catch(err){
+          if(attempt===2){ alert('SAVE HOI NAI: Internet check kore abar likho.'); return; }
+          await new Promise(function(r){setTimeout(r,1200);});
+        }
+      }
+      try{
+        Object.assign(x,{ecNumber:get('pro-ec-'),status:document.getElementById('pro-status-'+key).value,changeNote:get('pro-note-'),noticeEndDate:get('pro-notice-'),vpNumber:get('pro-vp-'),totalAmount:totalAmount,paidAmount:paidAmount,bakiAmount:bakiAmount});
+        if(typeof showToast==='function') showToast('Auto Save hoyeche','✅');
+      }catch(e){ alert('SAVE HOI NAI: Auto save hoy nai.'); }
+    },600);
   }
   function proCalcBaki(key){
     var t=Number(document.getElementById('pro-total-'+key).value)||0;
@@ -4551,7 +4585,7 @@ Each object must follow this exact schema:
 
   function getStatusBadge(days) {
     if (days === 999) return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">NO DATE</span>`;
-    if (days < 0 && Math.abs(days) > 80) return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black bg-rose-600 text-white shadow-sm">🚨 >80d EXP (${Math.abs(days)}d)</span>`;
+    if (days < 0 && Math.abs(days) > 80) return `<span style="display:inline-flex;align-items:center;padding:7px 12px;border-radius:10px;font-size:12.5px;font-weight:900;background:linear-gradient(135deg,#991b1b,#dc2626);color:#ffffff;box-shadow:0 6px 16px rgba(220,38,38,.35);letter-spacing:.3px">🚨 EXPIRED >80d (${Math.abs(days)}d)</span>`;
     if (days < 0) return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-950 text-red-300 border border-red-600/60">🔴 EXPIRED (${Math.abs(days)}d)</span>`;
     if (days <= 30) return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-400 text-dark-950">🟨 ${days}d LEFT</span>`;
     return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-950/90 text-emerald-400 border border-emerald-700/50">🟢 VALID (${days}d)</span>`;

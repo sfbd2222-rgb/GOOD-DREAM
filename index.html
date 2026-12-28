@@ -1870,11 +1870,11 @@
         +'<div style="display:inline-block;margin-top:7px;padding:6px 12px;border-radius:99px;background:#dbeafe;color:#1d4ed8;font-weight:900;font-size:12.5px">Change Dala: '+proFmtDateDMY(x.changeDate||x.createdAt)+'</div>'
         +'<div style="font-size:13px;font-weight:700;opacity:.75;margin-top:6px">Phone: '+(x.phone||'—')+' • DOB: '+(x.dob||'—')+' • Expiry: '+(x.rpExDate||'—')+' • '+(x.nationality||'')+'</div>'
         +'</div><span style="height:fit-content;padding:6px 12px;border-radius:99px;background:'+(x.status==='Change Reject'?'#fee2e2':'#fef3c7')+';color:'+(x.status==='Change Reject'?'#991b1b':'#92400e')+';font-weight:900;font-size:12px">'+(x.status||'')+'</span></div>'
-        +'</div><div style="padding:12px 14px 14px"><div style="display:flex;gap:5px;margin-bottom:14px">'+steps+'</div>'
+        +'</div><div style="padding:12px 14px 14px"><div id="pro-steps-'+x._key+'" style="display:flex;gap:5px;margin-bottom:12px">'+steps+'</div>'
         +'<div style="font-size:12px;font-weight:900;letter-spacing:1.6px;color:#8a6d1f;margin:4px 0 2px">CHANGE INFORMATION</div>'
         +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:8px;background:#f8fafc;border:1.5px solid #e8edf5;border-radius:16px;padding:14px">'
         +'<label style="font-weight:800;font-size:12.5px">EC Number<input id="pro-ec-'+x._key+'" onchange="proAutoSaveChange(\''+x._key+'\')" value="'+(x.ecNumber||'')+'" placeholder="EC Number likho" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
-        +'<label style="font-weight:800;font-size:12.5px">Change Status<select id="pro-status-'+x._key+'" onchange="document.getElementById(\'pro-reject-wrap-'+x._key+'\').style.display=this.value===\'Change Reject\'?\'block\':\'none\';document.getElementById(\'pro-confirm-btn-'+x._key+'\').style.display=(this.value===\'Change Confirmed\'||this.value===\'Change Reject\')?\'block\':\'none\';if(this.value!==\'Change Confirmed\'&&this.value!==\'Change Reject\')proAutoSaveChange(\''+x._key+'\')" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700">'+opts+'</select></label>'
+        +'<label style="font-weight:800;font-size:12.5px">Change Status<select id="pro-status-'+x._key+'" onchange="document.getElementById(\'pro-reject-wrap-'+x._key+'\').style.display=this.value===\'Change Reject\'?\'block\':\'none\';document.getElementById(\'pro-confirm-btn-'+x._key+'\').style.display=(this.value===\'Change Confirmed\'||this.value===\'Change Reject\')?\'block\':\'none\';if(this.value!==\'Change Confirmed\'&&this.value!==\'Change Reject\')proInstantStatus(\''+x._key+'\',this.value);proAutoSaveChange(\''+x._key+'\')" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700">'+opts+'</select></label>'
         +'<label id="pro-reject-wrap-'+x._key+'" style="display:'+(x.status==='Change Reject'?'block':'none')+';font-weight:800;font-size:12.5px;color:#991b1b">Reject Karon Likho<input id="pro-reject-'+x._key+'" value="'+(x.rejectReason||'')+'" placeholder="Ken reject holo likho" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700;border:1.5px solid #fca5a5"></label>'
         +'<label style="font-weight:800;font-size:12.5px">Note<input id="pro-note-'+x._key+'" onchange="proAutoSaveChange(\''+x._key+'\')" value="'+String(x.changeNote||'').replace(/"/g,'&quot;')+'" placeholder="Note likhe rakho" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
         +'<label style="font-weight:800;font-size:12.5px">Notice Period End Date<input id="pro-notice-'+x._key+'" onchange="proAutoSaveChange(\''+x._key+'\')" type="date" value="'+(x.noticeEndDate||'')+'" style="width:100%;margin-top:5px;padding:11px;border-radius:11px;font-weight:700"></label>'
@@ -1970,6 +1970,27 @@
   }
 
   var proAutoSaveTimer=null;
+
+  function proInstantStatus(key,status){
+    var badge=document.getElementById('pro-badge-'+key);
+    if(badge) badge.textContent=status;
+    var idx=PRO_CHANGE_STATUSES.indexOf(status);
+    var wrap=document.getElementById('pro-steps-'+key);
+    if(wrap){
+      Array.prototype.forEach.call(wrap.children,function(el,i){
+        var done=status!=='Change Reject'&&i<=idx;
+        el.style.background=done?'linear-gradient(135deg,#15803d,#22c55e)':'#e8edf5';
+        el.style.color=done?'#fff':'#64748b';
+      });
+    }
+  }
+  function proSmallToast(msg){
+    var old=document.getElementById('pro-small-toast'); if(old) old.remove();
+    var t=document.createElement('div'); t.id='pro-small-toast'; t.textContent=msg;
+    t.style.cssText='position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:10005;background:linear-gradient(135deg,#14532d,#22c55e);color:#fff;font-weight:900;font-size:14px;padding:12px 22px;border-radius:999px;box-shadow:0 16px 36px rgba(0,0,0,.35)';
+    document.body.appendChild(t);
+    setTimeout(function(){t.style.transition='opacity .4s';t.style.opacity='0';setTimeout(function(){t.remove();},420);},1800);
+  }
   function proAutoSaveChange(key){
     clearTimeout(proAutoSaveTimer);
     proAutoSaveTimer=setTimeout(async function(){
@@ -1996,7 +2017,7 @@
       }
       try{
         Object.assign(x,{ecNumber:get('pro-ec-'),status:document.getElementById('pro-status-'+key).value,changeNote:get('pro-note-'),noticeEndDate:get('pro-notice-'),vpNumber:get('pro-vp-'),totalAmount:totalAmount,paidAmount:paidAmount,bakiAmount:Math.max(0,totalAmount-paidAmount)});
-        if(typeof showToast==='function') showToast('Auto Save hoyeche','✅');
+        proInstantStatus(key,patch.status); proSmallToast('✅ Save hoyeche');
       }catch(e){ alert('SAVE HOI NAI: Auto save hoy nai.'); }
     },600);
   }

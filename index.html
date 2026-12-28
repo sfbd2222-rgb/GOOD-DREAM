@@ -1179,6 +1179,7 @@
     var handle=function(inputId,prevId,side){
       document.getElementById(inputId).onchange=async function(ev){
         var file=ev.target.files&&ev.target.files[0]; if(!file) return;
+        file=await proManualCrop(file); if(!file) return;
         var dataUrl=await proCropEnhanceCard(file);
         if(side==='front'){ proQidFront=dataUrl; proReadQidInfo(dataUrl); } else proQidBack=dataUrl;
         document.getElementById(prevId).innerHTML='<img src="'+dataUrl+'" style="width:100%;border-radius:12px;border:1.5px solid #e2e8f0">';
@@ -1187,6 +1188,66 @@
     handle('pro-qu-front','pro-qu-front-prev','front');
     handle('pro-qu-back','pro-qu-back-prev','back');
     document.getElementById('pro-qu-upload').onclick=proPreviewQidPdf;
+  }
+
+  function proManualCrop(file){
+    return new Promise(function(resolve){
+      var url=URL.createObjectURL(file);
+      var box=document.createElement('div');
+      box.style.cssText='position:fixed;inset:0;z-index:10006;background:#020617;display:flex;flex-direction:column;padding:14px;font-family:system-ui,sans-serif';
+      box.innerHTML='<div style="color:#fff;font-weight:900;font-size:17px;margin-bottom:6px">✂️ Card-er charpashe box-ta milao</div>'
+        +'<div style="color:#cbd5e1;font-weight:700;font-size:13px;margin-bottom:12px">Box tan diye boro-choto koro, card jeno box-er vitore thake</div>'
+        +'<div id="pro-crop-wrap" style="position:relative;flex:1;overflow:hidden;border-radius:16px;background:#000;touch-action:none">'
+        +'<img id="pro-crop-img" src="'+url+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain">'
+        +'<div id="pro-crop-box" style="position:absolute;left:8%;top:18%;width:84%;height:52%;border:3px solid #facc15;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.55);touch-action:none">'
+        +'<span data-h="tl" style="position:absolute;left:-16px;top:-16px;width:34px;height:34px;border-radius:50%;background:#facc15;border:3px solid #fff"></span>'
+        +'<span data-h="tr" style="position:absolute;right:-16px;top:-16px;width:34px;height:34px;border-radius:50%;background:#facc15;border:3px solid #fff"></span>'
+        +'<span data-h="bl" style="position:absolute;left:-16px;bottom:-16px;width:34px;height:34px;border-radius:50%;background:#facc15;border:3px solid #fff"></span>'
+        +'<span data-h="br" style="position:absolute;right:-16px;bottom:-16px;width:34px;height:34px;border-radius:50%;background:#facc15;border:3px solid #fff"></span>'
+        +'</div></div>'
+        +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">'
+        +'<button type="button" id="pro-crop-cancel" style="padding:16px;border-radius:15px;border:0;background:#fee2e2;color:#991b1b;font-weight:900;font-size:15px">Cancel</button>'
+        +'<button type="button" id="pro-crop-ok" style="padding:16px;border-radius:15px;border:0;background:linear-gradient(135deg,#15803d,#22c55e);color:#fff;font-weight:900;font-size:15px">✂️ Crop Koro</button>'
+        +'</div>';
+      document.body.appendChild(box);
+      var wrap=box.querySelector('#pro-crop-wrap'), cropBox=box.querySelector('#pro-crop-box'), img=box.querySelector('#pro-crop-img');
+      var drag=null;
+      function pos(e){ var r=wrap.getBoundingClientRect(); var t=e.touches?e.touches[0]:e; return {x:t.clientX-r.left,y:t.clientY-r.top,w:r.width,h:r.height}; }
+      cropBox.addEventListener('pointerdown',function(e){
+        var r=cropBox.getBoundingClientRect(), wr=wrap.getBoundingClientRect();
+        drag={h:e.target.dataset?e.target.dataset.h:null,sx:e.clientX,sy:e.clientY,l:r.left-wr.left,t:r.top-wr.top,w:r.width,hh:r.height};
+        e.preventDefault();
+      });
+      window.addEventListener('pointermove',function(e){
+        if(!drag) return;
+        var wr=wrap.getBoundingClientRect(), dx=e.clientX-drag.sx, dy=e.clientY-drag.sy;
+        var l=drag.l,t=drag.t,w=drag.w,h=drag.hh;
+        if(!drag.h){ l+=dx; t+=dy; }
+        else{
+          if(drag.h.indexOf('l')>-1){ l+=dx; w-=dx; }
+          if(drag.h.indexOf('r')>-1){ w+=dx; }
+          if(drag.h.indexOf('t')>-1){ t+=dy; h-=dy; }
+          if(drag.h.indexOf('b')>-1){ h+=dy; }
+        }
+        l=Math.max(0,Math.min(l,wr.width-60)); t=Math.max(0,Math.min(t,wr.height-40));
+        w=Math.max(60,Math.min(w,wr.width-l)); h=Math.max(40,Math.min(h,wr.height-t));
+        cropBox.style.left=l+'px'; cropBox.style.top=t+'px'; cropBox.style.width=w+'px'; cropBox.style.height=h+'px';
+      });
+      window.addEventListener('pointerup',function(){drag=null;});
+      box.querySelector('#pro-crop-cancel').onclick=function(){box.remove();resolve(null);};
+      box.querySelector('#pro-crop-ok').onclick=function(){
+        var wr=wrap.getBoundingClientRect(), r=cropBox.getBoundingClientRect();
+        var scale=Math.min(wr.width/img.naturalWidth,wr.height/img.naturalHeight);
+        var dw=img.naturalWidth*scale, dh=img.naturalHeight*scale;
+        var ox=(wr.width-dw)/2, oy=(wr.height-dh)/2;
+        var sx=Math.max(0,(r.left-wr.left-ox)/scale), sy=Math.max(0,(r.top-wr.top-oy)/scale);
+        var sw=Math.min(img.naturalWidth-sx,r.width/scale), sh=Math.min(img.naturalHeight-sy,r.height/scale);
+        var canvas=document.createElement('canvas'); canvas.width=sw; canvas.height=sh;
+        canvas.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,sw,sh);
+        box.remove();
+        canvas.toBlob(function(blob){ resolve(new File([blob],'qid-crop.jpg',{type:'image/jpeg'})); },'image/jpeg',0.94);
+      };
+    });
   }
   function proCropEnhanceCard(file){
     return new Promise(function(resolve,reject){

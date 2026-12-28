@@ -1995,7 +1995,7 @@
         }
       }
       try{
-        Object.assign(x,{ecNumber:get('pro-ec-'),status:document.getElementById('pro-status-'+key).value,changeNote:get('pro-note-'),noticeEndDate:get('pro-notice-'),vpNumber:get('pro-vp-'),totalAmount:totalAmount,paidAmount:paidAmount,bakiAmount:bakiAmount});
+        Object.assign(x,{ecNumber:get('pro-ec-'),status:document.getElementById('pro-status-'+key).value,changeNote:get('pro-note-'),noticeEndDate:get('pro-notice-'),vpNumber:get('pro-vp-'),totalAmount:totalAmount,paidAmount:paidAmount,bakiAmount:Math.max(0,totalAmount-paidAmount)});
         if(typeof showToast==='function') showToast('Auto Save hoyeche','✅');
       }catch(e){ alert('SAVE HOI NAI: Auto save hoy nai.'); }
     },600);

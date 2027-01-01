@@ -237,6 +237,22 @@
   body:not(.pro-light) .pro-inline-date,body:not(.pro-light) .pro-inline-note{background:#0f172a;color:#e2e8f0;border-color:#475569;color-scheme:dark}
 </style>
 <script>
+
+  function proComingBadge(dateStr){
+    if(!dateStr) return '<div style="margin-top:5px;font-size:11.5px;font-weight:800;color:#94a3b8">Date nai</div>';
+    var d=new Date(String(dateStr).slice(0,10)+'T00:00:00'); if(isNaN(d)) return '';
+    var months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    var label=String(d.getDate()).padStart(2,'0')+' '+months[d.getMonth()]+' '+d.getFullYear()+' ('+days[d.getDay()]+')';
+    var today=new Date(); today.setHours(0,0,0,0);
+    var diff=Math.round((d-today)/86400000);
+    var bg,color,tag;
+    if(diff<0){bg='#fee2e2';color='#991b1b';tag=Math.abs(diff)+' din age';}
+    else if(diff===0){bg='#dcfce7';color='#14532d';tag='AJKE';}
+    else if(diff<=7){bg='#fef3c7';color='#92400e';tag=diff+' din baki';}
+    else{bg='#dbeafe';color='#1d4ed8';tag=diff+' din baki';}
+    return '<div style="margin-top:5px;display:inline-block;padding:5px 10px;border-radius:999px;background:'+bg+';color:'+color+';font-size:12px;font-weight:900;white-space:nowrap">📅 '+label+' • '+tag+'</div>';
+  }
   function proInlineSave(qid, field, value, el){
     try{
       var emp=(typeof employees!=='undefined'?employees:[]).find(function(e){return String(e.qid)===String(qid);});
@@ -974,7 +990,7 @@
         +'<td style="padding:12px;font-weight:800">'+(i+1)+'</td>'
         +'<td style="padding:12px;font-weight:900;color:'+(isRed?'#b91c1c':'#0f172a')+'">'+esc(e.name)+(isRed?' <span style="color:#dc2626;font-size:11px">RED</span>':'')+'</td>'
         +'<td style="padding:12px;font-weight:700;color:#334155">'+esc(e.company)+'</td>'
-        +'<td style="padding:12px" onclick="event.stopPropagation()"><input type="date" class="pro-inline-date" value="'+esc(e.commingDate||'')+'" onchange="proInlineSave(\''+e.qid+'\',\'commingDate\',this.value,this)"></td>'
+        +'<td style="padding:12px" onclick="event.stopPropagation()"><input type="date" class="pro-inline-date" value="'+esc(e.commingDate||'')+'" onchange="proInlineSave(\''+e.qid+'\',\'commingDate\',this.value,this)">'+proComingBadge(e.commingDate)+'</td>'
         +'<td style="padding:12px" onclick="event.stopPropagation()"><input type="text" class="pro-inline-note" placeholder="Add note..." value="'+String(e.note||'').replace(/"/g,'&quot;')+'" onchange="proInlineSave(\''+e.qid+'\',\'note\',this.value,this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}"></td>'
         +'<td style="padding:12px;white-space:nowrap">'+phones+'</td>'
         +'<td style="padding:12px;white-space:nowrap;font-weight:900;color:#15803d">'+esc(e.checkInAt)+'</td>'
@@ -1685,6 +1701,7 @@
       +'<button type="button" id="pro-bulk-close" style="width:40px;height:40px;border-radius:12px;border:0;background:#fee2e2;color:#b91c1c;font-weight:900;cursor:pointer">✕</button></div>'
       +'<p style="font-size:13px;font-weight:700;color:#64748b;margin:8px 0 14px">Merged PDF dao (proti page-e ekjoner name + front/back QID). System-e thaka gula list hobe. Upload chaple processing hobe, seshe success/failed result ashbe.</p>'
       +'<label style="display:block;padding:18px;border:2px dashed #93c5fd;border-radius:16px;background:#eff6ff;text-align:center;font-weight:900;color:#1d4ed8;cursor:pointer">Merged PDF Select Koro<input id="pro-bulk-file" type="file" accept="application/pdf" style="display:none"></label>'
+      +'<label style="display:block;margin-top:12px;padding:18px;border:2px dashed #86efac;border-radius:16px;background:#f0fdf4;text-align:center;font-weight:900;color:#14532d;cursor:pointer">📁 Folder Select Koro (Sub-folder shoho)<div style="font-size:12px;font-weight:700;color:#64748b;margin-top:4px">Ek loker 2-3 ta QID thakle last update-ta nibe</div><input id="pro-bulk-folder" type="file" webkitdirectory directory multiple style="display:none"></label>'
       +'<div id="pro-bulk-status" style="margin-top:14px;font-weight:800;font-size:13.5px;color:#334155"></div>'
       +'<div id="pro-bulk-list" style="margin-top:12px;display:grid;gap:8px;max-height:46dvh;overflow-y:auto"></div>'
       +'<div id="pro-bulk-progress-wrap" style="display:none;margin-top:14px"><div style="height:14px;border-radius:99px;background:#e8edf5;overflow:hidden"><div id="pro-bulk-progress" style="height:100%;width:0;background:linear-gradient(90deg,#15803d,#22c55e);transition:width .3s"></div></div><div id="pro-bulk-progress-text" style="font-weight:900;font-size:13px;margin-top:6px;color:#14532d"></div></div>'
@@ -1696,7 +1713,85 @@
       var f=ev.target.files&&ev.target.files[0];
       if(f) proAnalyzeBulkPdf(f);
     };
+    document.getElementById('pro-bulk-folder').onchange=function(ev){
+      var files=Array.prototype.slice.call(ev.target.files||[]);
+      if(files.length) proAnalyzeBulkFolder(files);
+    };
     document.getElementById('pro-bulk-upload').onclick=proRunBulkUpload;
+  }
+
+
+  function proQidDateOk(emp){
+    if(!emp||!emp.rpExDate) return {ok:false,reason:'Expiry date nai, update hobe na'};
+    var exp=new Date(emp.rpExDate); if(isNaN(exp)) return {ok:false,reason:'Expiry date pora jay nai'};
+    var six=new Date(); six.setMonth(six.getMonth()+6);
+    if(exp<new Date()) return {ok:false,reason:'QID Expired, update hobe na'};
+    if(exp<=six) return {ok:false,reason:'6 masher kom date ache, update hobe na'};
+    return {ok:true,reason:'6 masher beshi date ache'};
+  }
+  async function proAnalyzeBulkFolder(files){
+    var status=document.getElementById('pro-bulk-status');
+    var listEl=document.getElementById('pro-bulk-list');
+    var usable=files.filter(function(f){return /pdf|image/i.test(f.type)||/\.(pdf|jpg|jpeg|png)$/i.test(f.name);});
+    status.textContent='Folder-e '+usable.length+' file pawa geche, pora hocche...';
+    listEl.innerHTML=''; proBulkItems=[];
+    var emps=(typeof employees!=='undefined'?employees:[]);
+    var byQid={};
+    for(var fi=0;fi<usable.length;fi++){
+      var file=usable[fi];
+      status.textContent='File '+(fi+1)+'/'+usable.length+': '+file.name;
+      try{
+        var img='', text='';
+        if(/pdf/i.test(file.type)||/\.pdf$/i.test(file.name)){
+          await proLoadPdfJs();
+          var buf=await file.arrayBuffer();
+          var pdf=await pdfjsLib.getDocument({data:buf}).promise;
+          var page=await pdf.getPage(1);
+          var tc=await page.getTextContent();
+          text=tc.items.map(function(it){return it.str;}).join(' ');
+          var vp=page.getViewport({scale:2});
+          var canvas=document.createElement('canvas'); canvas.width=vp.width; canvas.height=vp.height;
+          await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+          img=canvas.toDataURL('image/jpeg',0.9);
+        }else{
+          img=await new Promise(function(res){var r=new FileReader();r.onload=function(){res(r.result);};r.readAsDataURL(file);});
+        }
+        var emp=null;
+        var qids=((file.name+' '+text).replace(/[^0-9]/g,' ').match(/[23]\d{10}/g)||[]);
+        for(var qi=0;qi<qids.length&&!emp;qi++) emp=emps.find(function(e){return String(e.qid)===qids[qi];});
+        if(!emp){
+          try{
+            if(typeof proLoadOcr==='function') await proLoadOcr();
+            if(typeof Tesseract!=='undefined'){
+              var ocr=await Tesseract.recognize(img,'eng',{tessedit_char_whitelist:'0123456789'});
+              var oq=(((ocr&&ocr.data&&ocr.data.text)||'').replace(/[^0-9]/g,' ').match(/[23]\d{10}/g)||[]);
+              for(var oi=0;oi<oq.length&&!emp;oi++) emp=emps.find(function(e){return String(e.qid)===oq[oi];});
+            }
+          }catch(e){}
+        }
+        if(emp){
+          var key=String(emp.qid);
+          var prev=byQid[key];
+          var dateCheck=proQidDateOk(emp);
+          if(!dateCheck.ok){
+            proBulkItems.push({page:fi+1,emp:emp,img:img,title:emp.name,status:'failed',reason:dateCheck.reason});
+          }else if(!prev||file.lastModified>prev.fileTime){
+            byQid[key]={page:fi+1,emp:emp,img:img,title:emp.name,status:'ready',reason:'Last QID: '+file.name,fileTime:file.lastModified};
+          }
+        }else{
+          proBulkItems.push({page:fi+1,emp:null,img:img,title:file.name,status:'failed',reason:'QID system-e pawa jay nai / pora jay nai'});
+        }
+      }catch(e){
+        proBulkItems.push({page:fi+1,emp:null,img:'',title:file.name,status:'failed',reason:'File pora jay nai'});
+      }
+    }
+    proBulkItems=Object.keys(byQid).map(function(k){return byQid[k];}).concat(proBulkItems);
+    var ready=proBulkItems.filter(function(x){return x.status==='ready';}).length;
+    status.textContent='Mot '+usable.length+' file: '+ready+' jon ready (last QID newa hoyeche), '+(proBulkItems.length-ready)+' failed.';
+    proRenderBulkList();
+    var btn=document.getElementById('pro-bulk-upload');
+    btn.disabled=ready===0; btn.style.opacity=ready===0?'.45':'1';
+    btn.textContent='Upload Koro ('+ready+' jon)';
   }
   async function proLoadPdfJs(){
     if(typeof pdfjsLib!=='undefined') return true;
@@ -1749,8 +1844,8 @@
         proBulkItems.push({
           page:i, emp:emp||null, img:img,
           title:emp?emp.name:(text.trim().slice(0,60)||('Page '+i)),
-          status:emp?'ready':'failed',
-          reason:emp?'QID system-e ache':'QID system-e pawa jay nai / pora jay nai'
+          status:(emp&&proQidDateOk(emp).ok)?'ready':'failed',
+          reason:emp?proQidDateOk(emp).reason:'QID system-e pawa jay nai / pora jay nai'
         });
       }
       var ready=proBulkItems.filter(function(x){return x.status==='ready';}).length;
@@ -4807,7 +4902,7 @@ Each object must follow this exact schema:
           <td class="py-3 px-3 mono text-xs font-bold text-gold-400 whitespace-nowrap">${e.qid}</td>
           <td class="py-3 px-3 text-xs text-slate-300 max-w-[140px] truncate" title="${e.company || '-'}">${e.company || '-'}</td>
           <td class="py-3 px-3 whitespace-nowrap" onclick="event.stopPropagation()" title="Click to edit Coming Date">
-            <input type="date" class="pro-inline-date" value="${e.commingDate || ''}" onchange="proInlineSave('${e.qid}','commingDate',this.value,this)">
+            <input type="date" class="pro-inline-date" value="${e.commingDate || ''}" onchange="proInlineSave('${e.qid}','commingDate',this.value,this)">${typeof proComingBadge==='function'?proComingBadge(e.commingDate):''}
           </td>
           <td class="py-3 px-3 text-xs text-slate-200 max-w-[200px]" onclick="event.stopPropagation()" title="Click to edit Note">
             <input type="text" class="pro-inline-note" placeholder="Add note..." value="${(e.note || '').replace(/"/g, '&quot;')}" onchange="proInlineSave('${e.qid}','note',this.value,this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">
